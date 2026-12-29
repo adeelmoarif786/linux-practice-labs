@@ -478,7 +478,20 @@ def _write_student_report(current: dict[str, Any], report: str) -> None:
     home = invoking_home(student)
     directory = state.student_report_dir(home)
     try:
+        created: list[Path] = []
+        candidate = directory
+        while home in candidate.parents:
+            if not candidate.exists() and not candidate.is_symlink():
+                created.append(candidate)
+            candidate = candidate.parent
         directory.mkdir(parents=True, exist_ok=True)
+        if os.geteuid() == 0 and student != "root":
+            import pwd
+
+            info = pwd.getpwnam(student)
+            # Newly created parent folders such as ~/.local belong to the student.
+            for folder in reversed(created):
+                os.chown(folder, info.pw_uid, info.pw_gid, follow_symlinks=False)
         path = directory / "last-report.txt"
         path.write_text(report + "\n", encoding="utf-8")
         overall = directory / "report.txt"
