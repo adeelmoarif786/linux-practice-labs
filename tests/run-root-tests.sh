@@ -117,7 +117,9 @@ for lab_id in lab_ids():
         SOLVERS[lab_id](partial=False)
         solved_check = engine.check_progress()
         if "not yet" in solved_check:
-            raise RuntimeError("full solution still has unfinished tasks")
+            unfinished = [line for line in solved_check.splitlines() if "not yet" in line]
+            reasons = engine.finish_lab()
+            raise RuntimeError("full solution still has unfinished tasks: " + "; ".join(unfinished) + " | " + reasons)
         full = engine.finish_lab()
         if "Lab result: passed" not in full or "Score: 100/100" not in full:
             raise RuntimeError("full solution did not get full marks")

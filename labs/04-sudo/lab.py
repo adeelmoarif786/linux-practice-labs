@@ -65,6 +65,10 @@ class SudoLab(Lab):
                 f"{sudoers} already exists. The lab will not replace an existing sudoers file."
             )
 
+        # Some machines already have a sudoers file that visudo -c complains about,
+        # such as a drop-in with mode 0644. Do not blame the student for that.
+        ctx.variables["live_policy_clean"] = run(["visudo", "-c"], check=False).returncode == 0
+
         run(["useradd", "--create-home", "--shell", "/bin/bash", user])
         ctx.track("user", name=user)
         # Track the drop-in path before the student creates it so cleanup always removes it.
@@ -203,8 +207,8 @@ class SudoLab(Lab):
             policy = _sudo_policy(user)
             if restart not in policy:
                 return Grade(False, f"sudo policy for {user} does not allow {restart}.")
-            if "NOPASSWD" not in policy:
-                return Grade(False, "The sudo policy does not include a NOPASSWD rule.")
+            if not _allows_without_password(policy, restart):
+                return Grade(False, "The restart command still asks for a password.")
             return Grade(True, "The restart command is allowed without a password.")
 
         if number == 3:
@@ -244,7 +248,7 @@ class SudoLab(Lab):
                 return Grade(False, f"{sudoers} still fails visudo -cf.")
             # The live policy must still be usable. visudo -c checks the whole configuration.
             live = run(["visudo", "-c"], check=False)
-            if live.returncode != 0:
+            if live.returncode != 0 and ctx.variables.get("live_policy_clean", True):
                 return Grade(False, "The live sudo configuration does not pass visudo -c.")
             return Grade(True, "The draft and the installed sudoers file both pass visudo.")
 
@@ -264,6 +268,33 @@ class SudoLab(Lab):
 def _sudo_policy(user: str) -> str:
     completed = run(["sudo", "-l", "-U", user], check=False)
     return (completed.stdout or "") + "\n" + (completed.stderr or "")
+
+
+def _allows_without_password(policy: str, command: str) -> bool:
+    # sudo -l may wrap a long rule, so join continuation lines to their rule first.
+    rules: list[str] = []
+    for line in policy.splitlines():
+        stripped = line.strip()
+        if stripped.startswith("("):
+            rules.append(stripped)
+        elif rules and stripped:
+            rules[-1] += " " + stripped
+    allowed = False
+    for rule in rules:
+        without_password = False
+        # A tag applies to every later command in the same rule until it is changed.
+        for item in rule.split(")", 1)[-1].split(","):
+            words = item.split()
+            while words and words[0].endswith(":"):
+                tag = words.pop(0)
+                if tag == "NOPASSWD:":
+                    without_password = True
+                elif tag == "PASSWD:":
+                    without_password = False
+            if words and words[0] == command:
+                # sudo uses the last matching rule.
+                allowed = without_password
+    return allowed
 
 
 def _grants_all(policy: str) -> bool:

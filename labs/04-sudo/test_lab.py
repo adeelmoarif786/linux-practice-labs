@@ -58,3 +58,13 @@ class LabFolderTests(unittest.TestCase):
     def test_readme_has_no_reference_solution(self) -> None:
         readme = (self.folder / "README.md").read_text(encoding="utf-8")
         self.assertNotIn("def solve", readme)
+
+    def test_password_rule_is_checked_per_command(self) -> None:
+        from linux_practice_labs.labs import load_lab
+
+        check = __import__("sys").modules[type(load_lab(self.folder)).__module__]._allows_without_password
+        head = "User u may run the following commands on host:\n"
+        self.assertTrue(check(head + "    (root) /a\n    (root) NOPASSWD: /b\n", "/b"))
+        self.assertFalse(check(head + "    (root) NOPASSWD: /a\n    (root) /b\n", "/b"))
+        self.assertTrue(check(head + "    (root) NOPASSWD: /a,\n        /b\n", "/b"))
+        self.assertFalse(check(head + "    (root) NOPASSWD: /a, PASSWD: /b\n", "/b"))
