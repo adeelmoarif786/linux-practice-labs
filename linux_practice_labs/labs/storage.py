@@ -327,14 +327,20 @@ def _lv_size_mib(vg: str, name: str) -> float | None:
 
 
 def _filesystem_size_mib(mount: Path) -> float | None:
-    completed = run(["df", "-Pm", str(mount)], check=False)
-    lines = completed.stdout.splitlines()
-    if len(lines) < 2:
+    # df reports usable space and excludes ext4 metadata. The superblock records
+    # the actual filesystem size, independent of that metadata overhead.
+    source = mount_source(mount)
+    if not source:
         return None
-    parts = lines[1].split()
-    if len(parts) < 2:
+    completed = run(["env", "LC_ALL=C", "dumpe2fs", "-h", source], check=False)
+    if completed.returncode != 0:
         return None
+    values: dict[str, str] = {}
+    for line in completed.stdout.splitlines():
+        key, separator, value = line.partition(":")
+        if separator and key in ("Block count", "Block size"):
+            values[key] = value.strip()
     try:
-        return float(parts[1])
-    except ValueError:
+        return int(values["Block count"]) * int(values["Block size"]) / (1024 * 1024)
+    except (KeyError, ValueError):
         return None
