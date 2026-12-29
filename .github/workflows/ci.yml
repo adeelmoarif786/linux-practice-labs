@@ -20,4 +20,18 @@ jobs:
       - name: Unit tests
         run: python3 -m unittest tests.test_cli -v
       - name: Lab lifecycle tests
-        run: sudo bash tests/run-root-tests.sh
+        shell: bash
+        run: sudo bash tests/run-root-tests.sh 2>&1 | tee /tmp/lifecycle.log
+      - name: Show the failure reason
+        if: failure()
+        shell: bash
+        run: |
+          # Workflow annotations are readable without signing in to GitHub.
+          if [[ -f /tmp/lifecycle.log ]]; then
+            message="$(grep -E 'FAIL|ERROR|Error' /tmp/lifecycle.log | tail -n 15 || true)"
+            message+=$'\n--- last lines ---\n'"$(tail -n 25 /tmp/lifecycle.log)"
+            message="${message//'%'/%25}"
+            message="${message//$'\r'/%0D}"
+            message="${message//$'\n'/%0A}"
+            echo "::error title=Lab lifecycle tests::${message}"
+          fi
