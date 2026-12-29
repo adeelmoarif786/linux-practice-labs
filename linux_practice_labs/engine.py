@@ -455,6 +455,7 @@ def _finish_report(lab, current, results, score, hint_penalty, passed) -> str:
         lines.append("  none")
     lines.append("")
     lines.append("Temporary resources created by this lab have been released.")
+    lines.append("If your terminal is still inside the lab workspace, run: cd ~")
     return "\n".join(lines)
 
 
