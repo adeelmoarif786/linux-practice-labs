@@ -10,7 +10,9 @@ from pathlib import Path
 from linux_practice_labs import engine, state
 from linux_practice_labs.labs import lab_ids
 from linux_practice_labs.util import run, user_exists, group_exists, loop_devices_for
-from tests.solutions import SOLVERS
+from tests.support import load_solvers
+
+SOLVERS = load_solvers()
 
 
 def _leftovers(before_users, before_groups, before_loops, before_vgs, before_netns, before_sudoers) -> list[str]:

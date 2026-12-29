@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import random
+import shutil
 from pathlib import Path
 
 from linux_practice_labs.labs.base import (
@@ -29,6 +30,10 @@ class UsersLab(Lab):
         "Ubuntu uses useradd, usermod, and passwd from the passwd package. "
         "On RHEL-family systems the same commands exist, but the default home "
         "directory layout and the wheel group differ from Ubuntu's sudo group."
+    )
+    scenario = (
+        "A new operator is joining the team, a contractor has left, and a helper "
+        "account cannot log in."
     )
     root_reason = (
         "Creating and removing lab user accounts requires root. "
@@ -79,10 +84,7 @@ class UsersLab(Lab):
 
         shared = ctx.workdir / "shared"
         shared.mkdir(parents=True)
-        (ctx.workdir / "README.txt").write_text(
-            "Create the requested group and account. Do not change other users.\n",
-            encoding="utf-8",
-        )
+        shutil.copyfile(self.data_dir / "README.txt", ctx.workdir / "README.txt")
         chown_student(ctx.workdir, ctx.student)
 
     def tasks(self, ctx: LabContext) -> list[Task]:

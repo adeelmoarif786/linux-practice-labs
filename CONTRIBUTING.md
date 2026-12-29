@@ -9,10 +9,19 @@ Thanks for helping students practise Linux administration.
 - Only create, change, or delete resources the lab tracks.
 - Grade system state. Accept any valid method.
 
+## Layout
+
+- `linux_practice_labs/` holds the shared engine: the command line, lab state,
+  safety checks, and the lab base class.
+- `labs/NN-id/` holds one lab per folder: `README.md`, `lab.py`, `data/`,
+  and `test_lab.py`. `labs/_template/` is the starting point for a new lab.
+- `tests/` holds the shared test runner and the command-line tests.
+
 ## Adding or editing a lab
 
-Read `docs/adding-a-lab.md`. Keep the lab module small enough to read in one
-sitting. Add or update the reference solution used by the tests.
+Read `docs/adding-a-lab.md`. Keep each lab's code in its own folder, and keep
+the reference solution in that folder's `test_lab.py`. Do not change student
+commands or existing lab ids.
 
 ## Tests
 
@@ -25,8 +34,8 @@ sudo bash tests/run-root-tests.sh
 Also run:
 
 ```bash
-python3 -m compileall -q linux_practice_labs tests
-shellcheck install.sh uninstall.sh bin/lab
+python3 -m compileall -q linux_practice_labs labs tests
+shellcheck install.sh uninstall.sh get-labs.sh bin/lab tests/run-root-tests.sh
 ```
 
 ## Style

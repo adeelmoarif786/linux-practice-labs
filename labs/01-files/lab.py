@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import os
 import random
+import shutil
 import tarfile
 from pathlib import Path
 
@@ -22,6 +23,10 @@ class FilesLab(Lab):
         "On Ubuntu, find, grep, tar, and ln behave as described here. "
         "On some other distributions the default tar options are the same, "
         "but BusyBox systems may ship smaller versions of find and grep."
+    )
+    scenario = (
+        "You are covering the fileserver for a small team. An export went "
+        "missing, logs need sorting, and an application config is broken."
     )
     root_reason = (
         "The lab creates a temporary practice directory and later removes only that directory."
@@ -47,41 +52,36 @@ class FilesLab(Lab):
         inbox = work / "inbox" / "2026" / "q4" / "region-west"
         inbox.mkdir(parents=True)
         (inbox / ledger_name).write_text(
-            f"id,total\n{token_value},42\n", encoding="utf-8"
+            self.data_text("inbox/ledger.csv", token=token_value), encoding="utf-8"
         )
-        (inbox / "notes.txt").write_text("quarter notes\n", encoding="utf-8")
-        (work / "inbox" / "readme.txt").write_text("drop files here\n", encoding="utf-8")
+        shutil.copyfile(self.data_dir / "inbox" / "2026" / "q4" / "region-west" / "notes.txt", inbox / "notes.txt")
+        shutil.copyfile(self.data_dir / "inbox" / "readme.txt", work / "inbox" / "readme.txt")
 
         logs = work / "varlog"
         logs.mkdir()
         (logs / "app.log").write_text("x" * (size_kib * 1024 + 50), encoding="utf-8")
-        (logs / "small.log").write_text("tiny\n", encoding="utf-8")
+        shutil.copyfile(self.data_dir / "varlog" / "small.log", logs / "small.log")
         nested = logs / "archive"
         nested.mkdir()
         (nested / "batch.log").write_text("y" * (size_kib * 1024 + 80), encoding="utf-8")
-        (nested / "keep.txt").write_text("not a log\n", encoding="utf-8")
+        shutil.copyfile(self.data_dir / "varlog" / "archive" / "keep.txt", nested / "keep.txt")
 
         search = work / "logs"
         search.mkdir()
         (search / "web.log").write_text(
-            f"ok request\n{error_token} disk almost full\nok again\n",
-            encoding="utf-8",
+            self.data_text("logs/web.log", error_token=error_token), encoding="utf-8"
         )
         (search / "db.log").write_text(
-            f"{error_token} connection reset\nrecovered\n",
-            encoding="utf-8",
+            self.data_text("logs/db.log", error_token=error_token), encoding="utf-8"
         )
-        (search / "quiet.log").write_text("nothing interesting\n", encoding="utf-8")
+        shutil.copyfile(self.data_dir / "logs" / "quiet.log", search / "quiet.log")
 
-        project = work / "project"
-        project.mkdir()
-        (project / "main.txt").write_text("project main\n", encoding="utf-8")
-        (project / "lib.txt").write_text("project lib\n", encoding="utf-8")
+        shutil.copytree(self.data_dir / "project", work / "project")
 
         app = work / "app"
         app.mkdir()
         (app / "config.ini.good").write_text(
-            f"mode=production\nsite={token_value}\n", encoding="utf-8"
+            self.data_text("app/config.ini.good", token=token_value), encoding="utf-8"
         )
         os.symlink("missing-config.ini", app / "config.ini")
 

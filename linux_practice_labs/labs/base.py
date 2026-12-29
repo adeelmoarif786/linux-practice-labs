@@ -58,6 +58,22 @@ class Lab:
     skills: list[str] = []
     distro_notes: str = ""
     root_reason: str = "This lab creates temporary system resources and grades the real machine state."
+    scenario: str = ""
+    # Set by discovery to the lab's own folder, which holds its data/ directory.
+    folder: Path | None = None
+
+    @property
+    def data_dir(self) -> Path:
+        """The data/ directory that holds this lab's static seed files."""
+        base = self.folder if self.folder is not None else Path(__file__).resolve().parent
+        return Path(base) / "data"
+
+    def data_text(self, name: str, **values: object) -> str:
+        """Read a seed file from data/ and fill in {{placeholders}} for this run."""
+        text = (self.data_dir / name).read_text(encoding="utf-8")
+        for key, value in values.items():
+            text = text.replace("{{" + key + "}}", str(value))
+        return text
 
     def make_variables(self, rng: random.Random) -> dict[str, Any]:
         raise NotImplementedError

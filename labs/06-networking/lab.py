@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import os
 import random
+import shutil
 import time
 from pathlib import Path
 
@@ -22,6 +23,11 @@ class NetworkingLab(Lab):
         "Ubuntu uses iproute2 for addresses, routes, and network namespaces. "
         "Older ifconfig workflows still appear on some systems, but ip is the "
         "supported tool on current Ubuntu Server."
+    )
+    scenario = (
+        "Two lab namespaces are wired together, but they have no addresses yet. A "
+        "hostname in one namespace points at the wrong place. The VM's SSH "
+        "network must stay untouched."
     )
     root_reason = (
         "Network namespaces require root. The lab creates its own namespaces and "
@@ -74,18 +80,14 @@ class NetworkingLab(Lab):
         ctx.track("path", path=str(netns_dir))
         # Break-and-fix: the hostname points at the wrong address.
         (netns_dir / "hosts").write_text(
-            f"127.0.0.1 localhost\n127.0.0.1 {ctx.var('hostname')}\n",
+            self.data_text("hosts", hostname=ctx.var("hostname")),
             encoding="utf-8",
         )
 
         self._start_listener(ctx)
         answers = ctx.workdir / "answers"
         answers.mkdir()
-        (ctx.workdir / "README.txt").write_text(
-            "Use ip netns exec to work inside the lab namespaces.\n"
-            "Do not change the VM's main network configuration.\n",
-            encoding="utf-8",
-        )
+        shutil.copyfile(self.data_dir / "README.txt", ctx.workdir / "README.txt")
         chown_student(ctx.workdir, ctx.student)
 
     def restore(self, ctx: LabContext) -> None:

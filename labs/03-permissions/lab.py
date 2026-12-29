@@ -31,6 +31,10 @@ class PermissionsLab(Lab):
         "The same ACL commands exist on many other distributions, but some minimal "
         "images do not install the acl package by default."
     )
+    scenario = (
+        "A project directory was copied with loose permissions. Shared folders, a "
+        "drop directory, and a private plan all need the right access."
+    )
     root_reason = (
         "The lab creates temporary accounts and files, then grades ownership and ACLs. "
         "It removes only the accounts and directories it created."
@@ -62,7 +66,7 @@ class PermissionsLab(Lab):
         docs = work / "docs"
         docs.mkdir()
         report = docs / "report.txt"
-        report.write_text(f"quarterly report {ctx.var('token')}\n", encoding="utf-8")
+        report.write_text(self.data_text("docs/report.txt", token=ctx.var("token")), encoding="utf-8")
         os.chmod(report, 0o666)
 
         shared = work / "shared"
@@ -80,14 +84,14 @@ class PermissionsLab(Lab):
         secret = work / "secret"
         secret.mkdir()
         plan = secret / "plan.txt"
-        plan.write_text(f"plan {ctx.var('token')}\n", encoding="utf-8")
+        plan.write_text(self.data_text("secret/plan.txt", token=ctx.var("token")), encoding="utf-8")
         os.chmod(secret, 0o750)
         os.chmod(plan, 0o640)
 
         vault = work / "vault"
         vault.mkdir()
         data = vault / "data.txt"
-        data.write_text(f"vault {ctx.var('token')}\n", encoding="utf-8")
+        data.write_text(self.data_text("vault/data.txt", token=ctx.var("token")), encoding="utf-8")
         os.chmod(data, 0o644)
         # Break-and-fix: the directory is not searchable, so data.txt cannot be read.
         os.chmod(vault, 0o600)

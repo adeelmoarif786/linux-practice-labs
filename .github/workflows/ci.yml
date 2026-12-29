@@ -15,8 +15,8 @@ jobs:
           sudo apt-get install -y acl attr lvm2 iproute2 fdisk parted shellcheck
       - name: Lint
         run: |
-          python3 -m compileall -q linux_practice_labs tests
-          shellcheck install.sh uninstall.sh bin/lab tests/run-root-tests.sh
+          python3 -m compileall -q linux_practice_labs labs tests
+          shellcheck install.sh uninstall.sh get-labs.sh bin/lab tests/run-root-tests.sh
       - name: Unit tests
         run: python3 -m unittest tests.test_cli -v
       - name: Lab lifecycle tests

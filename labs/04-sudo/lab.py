@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import os
 import random
+import shutil
 from pathlib import Path
 
 from linux_practice_labs.labs.base import (
@@ -37,6 +38,10 @@ class SudoLab(Lab):
         "Ubuntu reads extra sudo rules from /etc/sudoers.d and expects those files "
         "to be mode 0440. Other distributions also use sudo, but some use a different "
         "admin group or do not enable the sudoers.d directory by default."
+    )
+    scenario = (
+        "A deploy account needs to run two service helpers as root and nothing "
+        "else. A draft sudoers file was left behind with syntax errors."
     )
     root_reason = (
         "The lab creates a temporary account and later removes the lab sudoers drop-in. "
@@ -75,14 +80,11 @@ class SudoLab(Lab):
         restart = helper_dir / "svc-restart"
         stamp = helper_dir / "stamp"
         status.write_text(
-            "#!/bin/sh\n"
-            f"echo service-ok {ctx.var('token')}\n",
+            self.data_text("svc-status", token=ctx.var("token")),
             encoding="utf-8",
         )
         restart.write_text(
-            "#!/bin/sh\n"
-            f"echo restarted > '{stamp}'\n"
-            "echo restarted\n",
+            self.data_text("svc-restart", stamp=stamp),
             encoding="utf-8",
         )
         os.chmod(status, 0o755)
@@ -93,15 +95,10 @@ class SudoLab(Lab):
         draft = ctx.workdir / "draft-sudoers"
         # Intentionally invalid: missing the command list after the equals sign form.
         draft.write_text(
-            f"{user} ALL= NOPASSWD: {status}\n"
-            f"{user} ALL=(root) NOPASSWD {restart}\n",
+            self.data_text("draft-sudoers", user=user, status=status, restart=restart),
             encoding="utf-8",
         )
-        (ctx.workdir / "README.txt").write_text(
-            "Install sudo rules only in the lab drop-in named in the tasks.\n"
-            "Always check a sudoers file with visudo -cf before installing it.\n",
-            encoding="utf-8",
-        )
+        shutil.copyfile(self.data_dir / "README.txt", ctx.workdir / "README.txt")
         chown_student(ctx.workdir, ctx.student)
 
     def tasks(self, ctx: LabContext) -> list[Task]:

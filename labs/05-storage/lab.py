@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import os
 import random
+import shutil
 from pathlib import Path
 
 from linux_practice_labs.labs.base import Lab, LabContext, Task, Grade, token, chown_student
@@ -32,6 +33,10 @@ class StorageLab(Lab):
         "Ubuntu uses LVM2, ext4, and the loop driver from the stock kernel. "
         "The same tools exist on other distributions, but device names and the "
         "packages that provide fdisk or parted can differ."
+    )
+    scenario = (
+        "A spare file-backed disk is available for a small data volume. The VM's "
+        "real disks must stay untouched."
     )
     root_reason = (
         "Loop devices, LVM, and mounts require root. The lab uses a file-backed "
@@ -73,10 +78,7 @@ class StorageLab(Lab):
         ctx.track("lv", vg=vg, name="data")
         ctx.track("lv", vg=vg, name="rescue")
 
-        (ctx.workdir / "README.txt").write_text(
-            "This lab uses a file-backed disk. Do not partition the VM's real disks.\n",
-            encoding="utf-8",
-        )
+        shutil.copyfile(self.data_dir / "README.txt", ctx.workdir / "README.txt")
         chown_student(ctx.workdir, ctx.student)
         # Mount points must stay usable by root during grading and cleanup.
         run(["chown", "root:root", str(ctx.workdir / "mnt"), str(mount_data), str(mount_rescue)])

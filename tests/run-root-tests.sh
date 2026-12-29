@@ -2,6 +2,7 @@
 # Run the full root test suite inside a disposable Ubuntu VM.
 # Exit status is non-zero if any check fails.
 set -euo pipefail
+export PYTHONDONTWRITEBYTECODE=1
 
 if [[ "${EUID}" -ne 0 ]]; then
   echo "tests/run-root-tests.sh needs root because the labs create users, mounts, loop devices, and namespaces."
@@ -25,6 +26,10 @@ echo "Running unit tests"
 python3 -m unittest tests.test_cli -v
 
 echo
+echo "Running per-lab folder tests"
+python3 "$ROOT/tests/run_lab_folder_tests.py"
+
+echo
 echo "Running lab lifecycle tests"
 python3 - <<'PY'
 import sys
@@ -33,7 +38,9 @@ from pathlib import Path
 from linux_practice_labs import engine, state
 from linux_practice_labs.labs import lab_ids
 from linux_practice_labs.util import run
-from tests.solutions import SOLVERS
+from tests.support import load_solvers
+
+SOLVERS = load_solvers()
 from tests.test_labs import _leftovers
 
 before_users = {entry.pw_name for entry in __import__("pwd").getpwall()}

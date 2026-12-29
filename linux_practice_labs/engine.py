@@ -377,6 +377,8 @@ def _briefing(lab: Lab, ctx: LabContext, include_header: bool = True) -> str:
 
 
 def _scenario(lab: Lab, ctx: LabContext) -> str:
+    if lab.scenario:
+        return lab.scenario
     scenarios = {
         "files": (
             "You are covering the fileserver for a small team. An export went missing, "

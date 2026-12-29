@@ -1,52 +1,69 @@
 # Adding a lab
 
-A lab is a Python class in `linux_practice_labs/labs/`. The CLI loads every lab
-listed in `linux_practice_labs/labs/__init__.py`.
+Each lab lives in its own folder under `labs/`. The folder name starts with a
+two-digit number that sets the order in `lab list`, followed by the lab id:
 
-## Template
-
-Copy `linux_practice_labs/labs/files.py` or start from this outline:
-
-```python
-from linux_practice_labs.labs.base import Lab, LabContext, Task, Grade, token
-
-class ExampleLab(Lab):
-    id = "example"
-    title = "Example lab"
-    topic = "example"
-    difficulty = "beginner"
-    summary = "One sentence about the work."
-    skills = ["example"]
-    distro_notes = "Say where other distributions differ."
-    root_reason = "Explain why root is required."
-
-    def make_variables(self, rng):
-        mark = token(rng)
-        return {"token": mark}
-
-    def setup(self, ctx: LabContext) -> None:
-        # Create only new resources. If a name already exists, raise an error.
-        ctx.track("path", path=str(ctx.workdir))
-
-    def tasks(self, ctx: LabContext) -> list[Task]:
-        return [
-            Task(
-                1,
-                "Short title",
-                "What the student must accomplish.",
-                ["example"],
-                "What to practise if this task fails.",
-                ["General hint", "More specific hint", "Most specific hint"],
-            )
-        ]
-
-    def grade_task(self, ctx: LabContext, number: int) -> Grade:
-        # Inspect the real system. Do not read shell history.
-        # Do not execute files the student wrote.
-        return Grade(False, "Say what is still wrong, without giving the command.")
+```text
+labs/
+  01-files/
+  02-users/
+  ...
+  07-example/
 ```
 
-Then register the class in `linux_practice_labs/labs/__init__.py`.
+The labs are discovered from these folders, so adding a folder adds a lab. You
+do not need to register it anywhere else. Folders whose names start with `_`
+or `.` are skipped, which is why `labs/_template` is not a lab.
+
+## Folder structure
+
+```text
+labs/07-example/
+  README.md     what the student learns, the scenario, the tasks, the commands,
+                useful man pages, and notes for other distributions. No answers.
+  lab.py        setup, grading, hints, and cleanup for this lab only.
+  data/         static seed files the lab copies into its workspace.
+  test_lab.py   the reference solution and tests for this lab.
+```
+
+## Steps
+
+1. Copy the template:
+
+   ```bash
+   cp -a labs/_template labs/07-example
+   ```
+
+2. Edit `lab.py`. Change the class name, and set `id`, `title`, `topic`,
+   `difficulty`, `summary`, `skills`, `scenario`, `distro_notes`, and
+   `root_reason`. The `id` is what students type, for example
+   `sudo lab start example`. It must be unique.
+
+3. Put the static files the lab sets up in `data/`. Read them with
+   `self.data_dir` and `self.data_text()`:
+
+   ```python
+   shutil.copyfile(self.data_dir / "README.txt", ctx.workdir / "README.txt")
+   text = self.data_text("message.txt", token=ctx.var("token"))
+   ```
+
+   `self.data_text(name, key=value)` reads `data/name` and replaces each
+   `{{key}}` placeholder. Choose values that should change every run in
+   `make_variables()`, and fill them in through placeholders. If the lab has
+   no static data, leave out `data/` and say so in its README.
+
+4. Write the tasks, hints, and grading in `lab.py`.
+
+5. Write `test_lab.py`. It must define `solve(partial=False)`, which
+   completes the tasks the way a correct student would. With `partial=True`
+   it completes only some tasks. The root test suite uses it to start the lab,
+   confirm an untouched run fails, apply a partial solution, apply a full
+   solution, and confirm cleanup. Keep the `LabFolderTests` class, which
+   checks that the folder is complete.
+
+6. Write `README.md` for students. Do not include answers.
+
+7. Add the lab to the table in the main [README.md](../README.md).
 
 ## Rules for a safe lab
 
@@ -63,10 +80,11 @@ Then register the class in `linux_practice_labs/labs/__init__.py`.
 
 ## Check the new lab
 
+Inside a disposable Ubuntu VM:
+
 ```bash
-sudo python3 -m unittest tests.test_labs
+sudo bash tests/run-root-tests.sh
 ```
 
-Add a reference solution in `tests/solutions.py` so the lifecycle test can
-start the lab, confirm an untouched run fails, apply a partial solution, apply
-a full solution, and confirm cleanup.
+The suite runs the folder tests in every `labs/*/test_lab.py`, then the
+lifecycle tests for every discovered lab.
