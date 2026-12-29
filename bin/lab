@@ -1,0 +1,30 @@
+#!/usr/bin/env bash
+# Launch the lab CLI from an installed copy or from a source checkout.
+set -euo pipefail
+
+SOURCE="${BASH_SOURCE[0]}"
+while [[ -L "$SOURCE" ]]; do
+  DIR="$(cd "$(dirname "$SOURCE")" && pwd)"
+  SOURCE="$(readlink "$SOURCE")"
+  [[ "$SOURCE" != /* ]] && SOURCE="$DIR/$SOURCE"
+done
+HERE="$(cd "$(dirname "$SOURCE")" && pwd)"
+
+if [[ -d /usr/local/lib/linux-practice-labs/linux_practice_labs ]]; then
+  export PYTHONPATH="/usr/local/lib/linux-practice-labs${PYTHONPATH:+:$PYTHONPATH}"
+elif [[ -d "$HERE/../linux_practice_labs" ]]; then
+  ROOT="$(cd "$HERE/.." && pwd)"
+  export PYTHONPATH="$ROOT${PYTHONPATH:+:$PYTHONPATH}"
+else
+  echo "Could not find the linux_practice_labs package." >&2
+  exit 1
+fi
+
+launcher_name="$(basename "$SOURCE")"
+LINUX_PRACTICE_LABS_LAUNCHER="$HERE/$launcher_name"
+if [[ -x "$HERE/lab" ]]; then
+  LINUX_PRACTICE_LABS_LAUNCHER="$HERE/lab"
+fi
+export LINUX_PRACTICE_LABS_LAUNCHER
+
+exec python3 -m linux_practice_labs "$@"
