@@ -30,13 +30,17 @@ echo "Running per-lab folder tests"
 python3 "$ROOT/tests/run_lab_folder_tests.py"
 
 echo
+echo "Running regression tests"
+python3 -m unittest tests.test_regressions -v
+
+echo
 echo "Running lab lifecycle tests"
 python3 - <<'PY'
 import sys
 from pathlib import Path
 
 from linux_practice_labs import engine, state
-from linux_practice_labs.labs import lab_ids
+from linux_practice_labs.labs import get_lab, lab_ids
 from linux_practice_labs.util import run
 from tests.support import load_solvers
 
@@ -50,9 +54,36 @@ before_vgs = set(run(["vgs", "--noheadings", "-o", "vg_name"], check=False).stdo
 before_lvs = set(run(["lvs", "--noheadings", "-o", "lv_name"], check=False).stdout.split())
 before_netns = set(run(["ip", "netns", "list"], check=False).stdout.split())
 before_sudoers = set(Path("/etc/sudoers.d").glob("lpl-*"))
+before_archives = set(Path("/etc/lvm/archive").glob("lplvg*"))
 
 results = []
 failed = False
+
+def check_fresh_lab(lab_id):
+    # Check every task separately: some tasks must not be completed by setup,
+    # and cleaning up or restoring the lab must not complete them either.
+    lab = get_lab(lab_id)
+    check = engine.check_progress()
+    lines = [line for line in check.splitlines() if line.startswith("Task ")]
+    ctx = engine._context_from_current(state.load_current())
+    import pwd
+    account = pwd.getpwnam(ctx.student)
+    owned = ctx.workdir.stat()
+    if (owned.st_uid, owned.st_gid) != (account.pw_uid, account.pw_gid):
+        raise RuntimeError("workspace is not owned by the student and the student's primary group")
+    tasks = lab.tasks(ctx)
+    if not tasks or len(lines) != len(tasks):
+        raise RuntimeError(f"fresh {lab_id} lab did not report every task")
+    done = [
+        f"Task {task.number}: {task.title}"
+        for task in tasks
+        if lab.grade_task(ctx, task.number).passed
+    ]
+    for line in lines:
+        if not line.split("  ", 1)[0].endswith(": not yet"):
+            done.append(line)
+    if done:
+        raise RuntimeError("fresh lab already has completed tasks: " + ", ".join(sorted(set(done))))
 
 def cleanup_current():
     if state.load_current():
@@ -63,6 +94,7 @@ for lab_id in lab_ids():
     detail = ""
     try:
         engine.start_lab(lab_id)
+        check_fresh_lab(lab_id)
         check = engine.check_progress()
         if "not yet" not in check:
             raise RuntimeError("untouched lab check did not report unfinished tasks")
@@ -97,6 +129,7 @@ for lab_id in lab_ids():
             before_vgs,
             before_netns,
             before_sudoers,
+            before_archives,
         )
         after_lvs = set(run(["lvs", "--noheadings", "-o", "lv_name"], check=False).stdout.split())
         for name in sorted(after_lvs - before_lvs):
@@ -130,6 +163,7 @@ problems = _leftovers(
     before_vgs,
     before_netns,
     before_sudoers,
+    before_archives,
 )
 after_lvs = set(run(["lvs", "--noheadings", "-o", "lv_name"], check=False).stdout.split())
 for name in sorted(after_lvs - before_lvs):

@@ -15,7 +15,7 @@ from tests.support import load_solvers
 SOLVERS = load_solvers()
 
 
-def _leftovers(before_users, before_groups, before_loops, before_vgs, before_netns, before_sudoers) -> list[str]:
+def _leftovers(before_users, before_groups, before_loops, before_vgs, before_netns, before_sudoers, before_archives=None) -> list[str]:
     problems = []
     users = {entry.pw_name for entry in __import__("pwd").getpwall()}
     groups = {entry.gr_name for entry in __import__("grp").getgrall()}
@@ -39,6 +39,8 @@ def _leftovers(before_users, before_groups, before_loops, before_vgs, before_net
     sudoers = set(Path("/etc/sudoers.d").glob("lpl-*"))
     for path in sorted(sudoers - before_sudoers):
         problems.append(f"sudoers file left behind: {path}")
+    for path in sorted(set(Path("/etc/lvm/archive").glob("lplvg*")) - set(before_archives or ())):
+        problems.append(f"LVM archive left behind: {path}")
     work_root = Path("/var/tmp/linux-practice-labs")
     if work_root.exists():
         leftovers = list(work_root.glob("*"))
@@ -61,6 +63,7 @@ class LabLifecycleTests(unittest.TestCase):
         self.before_vgs = set(run(["vgs", "--noheadings", "-o", "vg_name"], check=False).stdout.split())
         self.before_netns = set(run(["ip", "netns", "list"], check=False).stdout.split())
         self.before_sudoers = set(Path("/etc/sudoers.d").glob("lpl-*"))
+        self.before_archives = set(Path("/etc/lvm/archive").glob("lplvg*"))
 
     def tearDown(self) -> None:
         current = state.load_current()
@@ -91,6 +94,13 @@ class LabLifecycleTests(unittest.TestCase):
 
         check = engine.check_progress()
         self.assertIn("not yet", check)
+        from linux_practice_labs.labs import get_lab
+        tasks = get_lab(lab_id).tasks(engine._context_from_current(state.load_current()))
+        self.assertTrue(tasks)
+        self.assertEqual(
+            [line for line in check.splitlines() if line.startswith("Task ")],
+            [f"Task {task.number}: not yet  {task.title}" for task in tasks],
+        )
         untouched = engine.finish_lab()
         self.assertIn("Lab result: not passed", untouched)
         self.assertIn("FAIL", untouched)
@@ -123,6 +133,7 @@ class LabLifecycleTests(unittest.TestCase):
             self.before_vgs,
             self.before_netns,
             self.before_sudoers,
+            self.before_archives,
         )
         self.assertEqual(problems, [])
 

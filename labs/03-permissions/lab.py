@@ -15,6 +15,7 @@ from linux_practice_labs.labs.base import (
     ensure_absent_user,
     ensure_absent_group,
     chown_student,
+    student_owner,
 )
 from linux_practice_labs.util import run, file_mode, owner_names, read_text
 
@@ -98,7 +99,7 @@ class PermissionsLab(Lab):
 
         chown_student(work, ctx.student)
         # Keep the secret readable by the student owner; the ACL task adds the reader.
-        run(["chown", f"{ctx.student}:{ctx.student}", str(secret), str(plan)])
+        run(["chown", student_owner(ctx.student), str(secret), str(plan)])
 
     def tasks(self, ctx: LabContext) -> list[Task]:
         work = ctx.workdir

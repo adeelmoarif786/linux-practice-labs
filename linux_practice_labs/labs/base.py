@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import os
+import pwd
 import random
 import time
 from dataclasses import dataclass, field
@@ -121,8 +122,14 @@ def ensure_absent_path(path: Path) -> None:
         )
 
 
+def student_owner(student: str) -> str:
+    # The student's primary group does not have to have the same name as the user.
+    info = pwd.getpwnam(student)
+    return f"{info.pw_uid}:{info.pw_gid}"
+
+
 def chown_student(path: Path, student: str) -> None:
-    run(["chown", "-R", f"{student}:{student}", str(path)])
+    run(["chown", "-R", student_owner(student), str(path)])
 
 
 def cleanup_resources(resources: list[dict[str, Any]]) -> None:

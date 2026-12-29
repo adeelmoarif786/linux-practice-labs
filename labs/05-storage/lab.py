@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import os
 import random
+import re
 import shutil
 from pathlib import Path
 
@@ -67,6 +68,8 @@ class StorageLab(Lab):
         run(["truncate", "-s", f"{IMAGE_MIB}M", str(image)])
         ctx.track("path", path=str(image))
         ctx.variables["image"] = str(image)
+        ctx.variables["storage_boot_id"] = _boot_id()
+        ctx.variables["storage_attached"] = False
 
         mount_data = ctx.workdir / "mnt" / "data"
         mount_rescue = ctx.workdir / "mnt" / "rescue"
@@ -88,12 +91,20 @@ class StorageLab(Lab):
         if not image or not Path(image).exists():
             return
         devices = loop_devices_for(image)
-        if not devices:
-            # After a reboot the loop mapping is gone. Re-attach the lab image only.
-            completed = run(["losetup", "--find", "--show", "-P", image], check=False)
-            if completed.returncode == 0:
-                device = completed.stdout.strip()
-                ctx.track("loop", device=device, file=image)
+        boot = _boot_id()
+        previous = ctx.variables.get("storage_boot_id")
+        if devices:
+            ctx.variables["storage_attached"] = True
+        elif previous and boot and previous != boot:
+            # Only a reboot removes the loop mapping expected by the lab.
+            # Before the student attaches the disk, leave it unattached.
+            if ctx.variables.get("storage_attached") or _image_has_data(image):
+                completed = run(["losetup", "--find", "--show", "-P", image], check=False)
+                if completed.returncode == 0:
+                    device = completed.stdout.strip()
+                    ctx.track("loop", device=device, file=image)
+        if boot:
+            ctx.variables["storage_boot_id"] = boot
         # If the student had mounted the volumes, leave remounting to them unless
         # the mount is still recorded and the device is back. Grading checks current state.
 
@@ -272,6 +283,34 @@ class StorageLab(Lab):
                 run(["pvremove", "-y", device], check=False)
                 run(["losetup", "-d", device], check=False)
         super().cleanup(ctx)
+        # LVM keeps metadata archives after the volume group itself is removed.
+        owned = any(e.get("type") == "vg" and e.get("name") == vg for e in ctx.resources)
+        if owned and re.fullmatch(r"lplvg[a-z0-9]+", vg):
+            archive = Path("/etc/lvm/archive")
+            pattern = re.compile(re.escape(vg) + r"_[0-9]+-[0-9]+\.vg")
+            if archive.is_dir() and not archive.is_symlink():
+                for path in archive.iterdir():
+                    if pattern.fullmatch(path.name) and (path.is_file() or path.is_symlink()):
+                        path.unlink(missing_ok=True)
+            backup = Path("/etc/lvm/backup") / vg
+            if backup.is_file() or backup.is_symlink():
+                backup.unlink(missing_ok=True)
+
+
+def _boot_id() -> str:
+    try:
+        return Path("/proc/sys/kernel/random/boot_id").read_text(encoding="ascii").strip()
+    except OSError:
+        return ""
+
+
+def _image_has_data(image: str) -> bool:
+    # The student may attach and partition the disk, then reboot before any lab command.
+    try:
+        with open(image, "rb") as handle:
+            return any(handle.read(4096))
+    except OSError:
+        return False
 
 
 def _require_storage_tools() -> None:

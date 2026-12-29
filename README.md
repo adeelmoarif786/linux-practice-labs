@@ -326,7 +326,9 @@ sudo bash uninstall.sh
 ```
 
 This removes the `lab` command. If a lab is in progress, it is cleaned up
-first. Your lab history and reports are kept. To remove those too:
+first. Your lab history and reports are kept. To remove those too, including each user's
+reports in ~/.local/share/linux-practice-labs and the /etc/netns directory if
+the labs created it and it is empty:
 
 ```bash
 sudo bash uninstall.sh --purge

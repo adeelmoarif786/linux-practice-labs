@@ -76,6 +76,12 @@ class NetworkingLab(Lab):
         netns_dir = Path("/etc/netns") / nsa
         if netns_dir.exists():
             raise RuntimeError(f"{netns_dir} already exists. The lab will not reuse it.")
+        parent = netns_dir.parent
+        if not parent.exists() and not parent.is_symlink():
+            parent.mkdir()
+            marker = Path("/var/lib/linux-practice-labs/created-etc-netns")
+            marker.parent.mkdir(parents=True, exist_ok=True)
+            marker.touch()
         netns_dir.mkdir(parents=True)
         ctx.track("path", path=str(netns_dir))
         # Break-and-fix: the hostname points at the wrong address.

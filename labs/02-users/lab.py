@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import random
+import secrets
 import shutil
 from pathlib import Path
 
@@ -81,6 +82,11 @@ class UsersLab(Lab):
             ]
         )
         ctx.track("user", name=ctx.var("departed"))
+        # Give the account a real, unlocked password so locking it is meaningful.
+        # The random password goes only to chpasswd and is never saved or shown.
+        password = secrets.token_urlsafe(32)
+        run(["chpasswd"], input_text=f"{ctx.var('departed')}:{password}\n")
+        ctx.variables["departed_has_password"] = True
 
         shared = ctx.workdir / "shared"
         shared.mkdir(parents=True)
@@ -219,6 +225,8 @@ class UsersLab(Lab):
                 return Grade(False, f"Could not read the password state for {departed}.")
             if not (shadow.startswith("!") or shadow.startswith("*")):
                 return Grade(False, f"User {departed} is not locked.")
+            if ctx.variables.get("departed_has_password") and not shadow.startswith("!$"):
+                return Grade(False, f"User {departed} does not have a locked password hash.")
             return Grade(True, f"User {departed} is locked and still present.")
 
         if number == 5:

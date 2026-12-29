@@ -1,0 +1,121 @@
+"""Regression checks for initial state, reboot recovery, and cleanup."""
+
+from __future__ import annotations
+
+import json
+import os
+import tempfile
+import unittest
+import uuid
+from pathlib import Path
+
+from linux_practice_labs import engine, state
+from linux_practice_labs.util import loop_devices_for, run
+from tests.support import load_solvers
+
+
+@unittest.skipUnless(os.geteuid() == 0, "lab integration tests need root")
+class RegressionTests(unittest.TestCase):
+    def setUp(self):
+        self.previous = os.environ.get("LINUX_PRACTICE_LABS_STATE")
+        self.temp = tempfile.TemporaryDirectory(prefix="lpl-regression-")
+        os.environ["LINUX_PRACTICE_LABS_STATE"] = self.temp.name
+        self.sentinels = []
+
+    def tearDown(self):
+        try:
+            if state.load_current():
+                engine.abandon_lab()
+        finally:
+            for path in self.sentinels:
+                path.unlink(missing_ok=True)
+            self.temp.cleanup()
+            if self.previous is None:
+                os.environ.pop("LINUX_PRACTICE_LABS_STATE", None)
+            else:
+                os.environ["LINUX_PRACTICE_LABS_STATE"] = self.previous
+
+    def test_departed_account_starts_unlocked(self):
+        briefing = engine.start_lab("users")
+        current = state.load_current()
+        departed = current["variables"]["departed"]
+        initial = run(["getent", "shadow", departed]).stdout.strip().split(":")[1]
+        self.assertTrue(initial.startswith("$"), "departed account needs a password hash")
+        self.assertEqual(run(["passwd", "-S", departed]).stdout.split()[1], "P")
+        self.assertFalse(initial in briefing, "password hash appeared in the briefing")
+        self.assertFalse(initial in json.dumps(current), "password hash appeared in lab state")
+
+        run(["passwd", "-l", departed])
+        report = engine.finish_lab()
+        self.assertRegex(report, r"Task 4: PASS")
+        self.assertIn("Lab result: not passed", report)
+
+    def _simulate_reboot(self, detach=True):
+        current = state.load_current()
+        image = current["variables"]["image"]
+        if detach:
+            for device in loop_devices_for(image):
+                run(["losetup", "-d", device])
+        current = state.load_current()
+        current["variables"]["storage_boot_id"] = "previous-boot"
+        state.save_current(current)
+
+    def test_storage_attaches_only_after_student_action(self):
+        engine.start_lab("storage")
+        image = state.load_current()["variables"]["image"]
+        self.assertEqual(loop_devices_for(image), [])
+        engine.show_tasks()
+        engine.check_progress()
+        self.assertEqual(loop_devices_for(image), [])
+        self._simulate_reboot()
+        engine.reset_lab()
+
+        image = state.load_current()["variables"]["image"]
+        self._simulate_reboot()
+        engine.check_progress()
+        self.assertEqual(loop_devices_for(image), [], "reboot must not attach an untouched disk")
+
+        run(["losetup", "--find", "--show", "-P", image])
+        engine.check_progress()
+        self._simulate_reboot()
+        engine.check_progress()
+        self.assertEqual(len(loop_devices_for(image)), 1, "previously attached disk should return after reboot")
+
+    def test_storage_removes_only_its_lvm_metadata(self):
+        archive = Path("/etc/lvm/archive")
+        backup = Path("/etc/lvm/backup")
+        archive.mkdir(parents=True, exist_ok=True)
+        backup.mkdir(parents=True, exist_ok=True)
+        for action in ("finish", "abandon"):
+            with self.subTest(action=action):
+                engine.start_lab("storage")
+                vg = state.load_current()["variables"]["vg"]
+                load_solvers()["storage"](partial=False)
+                own = list(archive.glob(f"{vg}_*.vg"))
+                self.assertTrue(own, "LVM should have created archive files for this lab")
+
+                other = "lpl-test-" + uuid.uuid4().hex[:8]
+                paths = [
+                    archive / f"{other}_00000-1.vg",
+                    archive / f"{vg}x_00000-1.vg",
+                    archive / f"{vg}_keep.txt",
+                    backup / other,
+                ]
+                for path in paths:
+                    path.write_text("unrelated test file\n", encoding="utf-8")
+                    self.sentinels.append(path)
+
+                if action == "finish":
+                    self.assertIn("Score: 100/100", engine.finish_lab())
+                else:
+                    engine.abandon_lab()
+
+                self.assertEqual(list(archive.glob(f"{vg}_[0-9]*.vg")), [])
+                self.assertFalse((backup / vg).exists())
+                for path in paths:
+                    self.assertTrue(path.exists(), f"unrelated file removed: {path}")
+                    path.unlink()
+
+
+if __name__ == "__main__":
+    unittest.main()
