@@ -23,7 +23,7 @@ cleanup_state() {
 trap cleanup_state EXIT
 
 echo "Running unit tests"
-python3 -m unittest tests.test_cli -v
+python3 -m unittest tests.test_cli tests.test_remote -v
 
 echo
 echo "Running per-lab folder tests"

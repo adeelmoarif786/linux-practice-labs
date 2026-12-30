@@ -31,6 +31,7 @@ ROOT_COMMANDS = {
     "reset": "Resetting a lab removes the current lab resources and prepares a fresh run.",
     "abandon": "Abandoning a lab removes the resources the lab created.",
     "status": "Status reads root-owned lab state.",
+    "env": "Checking the multi-machine environment uses the root-owned lab SSH key.",
 }
 
 
@@ -59,6 +60,9 @@ def build_parser() -> argparse.ArgumentParser:
     sub.add_parser("abandon", help="Stop the current lab and clean up.")
     sub.add_parser("status", help="Show whether a lab is in progress.")
     sub.add_parser("report", help="Show strengths and weaknesses across finished labs.")
+    env_parser = sub.add_parser("env", help="Inspect the multi-machine lab environment.")
+    env_sub = env_parser.add_subparsers(dest="env_command")
+    env_sub.add_parser("check", help="Check whether servera and serverb are reachable.")
     return parser
 
 
@@ -84,6 +88,15 @@ def main(argv: list[str] | None = None) -> int:
             return 0
         if args.command == "report":
             print(overall_report())
+            return 0
+        if args.command == "env":
+            if getattr(args, "env_command", None) == "check":
+                from linux_practice_labs.remote import check_environment
+
+                ok, text = check_environment()
+                print(text)
+                return 0 if ok else 1
+            parser.parse_args(["env", "--help"])
             return 0
 
         with state.locked():

@@ -10,6 +10,15 @@ import shutil
 
 from linux_practice_labs.labs.base import Lab, LabContext, Task, Grade, token, chown_student
 
+# For multi-machine labs (running on workstation against servera / serverb),
+# import the root-only SSH helpers from linux_practice_labs.remote:
+#   from linux_practice_labs.remote import (
+#       remote_run,        # remote_run("servera", ["systemctl", "is-active", "ssh"])
+#       remote_write_text, # remote_write_text("servera", "/etc/...", content, mode="0644")
+#       remote_read_text,  # remote_read_text("servera", "/etc/...")
+#       check_environment, # check_environment() -> list[HostCheck]
+#   )
+
 
 class TemplateLab(Lab):
     id = "template"

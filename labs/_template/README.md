@@ -40,3 +40,11 @@ If a lab has no static data, delete `data/` and say so here.
 ## Other distributions
 
 Say where other distributions differ.
+
+## Multi-machine labs
+
+Labs that configure or grade `servera` or `serverb` run inside `workstation`
+and call `linux_practice_labs.remote` (`remote_run`, `remote_write_text`,
+`remote_read_text`). Those helpers authenticate as `root` over `labnet`
+using `/etc/linux-practice-labs/lab_root_ed25519` (mode `0600`, owned by
+`root:root`). Students can verify connectivity with `sudo lab env check`.

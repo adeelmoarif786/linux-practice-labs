@@ -43,5 +43,5 @@ without renumbering existing folders. Lab IDs stay stable.
 
 ## Notes
 
-- Labs marked `two-machine` require the planned multi-host lab setup (machines A and B reachable only through `workstation`).
+- Labs marked `two-machine` use `servera` (`172.25.250.10`) and `serverb` (`172.25.250.11`) on the internal `labnet` network, reachable only from `workstation` (`172.25.250.9`). Build the three-VM environment with [linux-practice-labs-setup](https://github.com/adeelmoarif786/linux-practice-labs-setup) and verify it inside `workstation` with `sudo lab env check`.
 - Every lab sets up its resources only when the student runs `sudo lab start <id>`, starts with all tasks unfinished, and cleans up after itself on `finish` or `abandon`.

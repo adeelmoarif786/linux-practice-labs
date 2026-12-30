@@ -11,95 +11,23 @@ not send results anywhere.
 Each lab lives in its own folder under [`labs/`](labs), with its own README,
 code, data, and tests.
 
-## What you need
+## Set up the lab environment
 
-Use a disposable virtual machine (VM), which is a separate computer that runs
-in a window on your own computer. Do not run the labs on a machine that holds
-real work.
+Use a disposable virtual machine (VM) — do not run these labs on a machine that
+holds real work.
 
-This setup was tested with the following VM:
+The recommended environment is a three-VM VirtualBox setup (`workstation`,
+`servera`, and `serverb`, 1 GB RAM each) on a private internal network
+(`labnet`), where `servera` and `serverb` are reachable only from
+`workstation`.
 
-| | Tested setup |
-| --- | --- |
-| VirtualBox | 7.2 |
-| Guest | Ubuntu Server 26.04.1 LTS |
-| CPU | 2 vCPU |
-| RAM | 4096 MB |
-| VM disk | 25 GB, dynamically allocated |
-| Installer ISO | `ubuntu-26.04.1-live-server-amd64.iso` (about 2.9 GB) |
+Follow the automated script or complete manual setup guide in the companion
+host-setup repository:
+**[adeelmoarif786/linux-practice-labs-setup](https://github.com/adeelmoarif786/linux-practice-labs-setup)**
 
-Smaller values may work, but they were not tested. After installation, Ubuntu
-used about 5.4 GB of the disk.
-
-You also need an internet connection inside the VM, because the installer
-downloads git and the packages the labs need if they are missing.
-
-## Create the VM in VirtualBox 7.2
-
-1. Install [VirtualBox](https://www.virtualbox.org/) on your computer.
-2. Download the Ubuntu Server 26.04.1 LTS ISO from
-   [https://ubuntu.com/download/server](https://ubuntu.com/download/server).
-3. In VirtualBox, choose **New** and create the VM:
-   - Name: `ubuntu-labs`
-   - Type: Linux
-   - Version: Ubuntu (64-bit)
-   - Processors: 2
-   - Memory: 4096 MB
-   - Hard disk: create a virtual hard disk, VDI, dynamically allocated, 25 GB
-4. Open the VM's **Settings**, then **Storage**, and attach the Ubuntu ISO to
-   the optical drive.
-
-VirtualBox 7.2 opens on its **Home** page, which does not list your VMs. To see
-them, click **Machines**, the second icon in the strip on the left.
-
-## Install Ubuntu
-
-1. Start the VM and install Ubuntu Server.
-2. Use the whole virtual disk. This is the VM's own disk, not your computer's.
-3. When asked for your name, your server's name, and your username:
-   - Your server's name (hostname): `workstation`
-   - Your username: `dev` (the account you will use for all examples in this guide)
-   - Choose a password you will remember.
-4. Tick **Install OpenSSH server** when it asks.
-5. When the install finishes, choose **Reboot Now**. If it asks you to remove
-   the installation medium, press Enter.
-6. Log in as `dev`, using the password you chose for this account during the
-   installation.
-
-With the default storage layout, the installer puts the root filesystem on LVM
-(Logical Volume Manager, a way of managing disk space) and uses part of the
-disk for it. On the tested 25 GB disk, the root partition
-was 12 GB and the rest stayed free for later.
-
-The labs also work if your user has another name. If so, replace `dev` with
-your own user name in the commands and examples below.
-
-Before the first lab, you can shut the VM down and take a snapshot: in
-VirtualBox, open **Snapshots** and choose **Take**, and name it
-`clean-install`. If a mistake ever leaves the VM awkward to use, restore that
-snapshot.
-
-## Optional: connect to the VM with SSH
-
-You can do all the labs in the VM's own window in VirtualBox. If you prefer,
-you can instead use SSH to open a terminal in the VM from your own computer.
-This uses the OpenSSH server you selected during the Ubuntu installation. The
-labs themselves do not need SSH.
-
-1. In VirtualBox, open the VM's **Settings**, then **Network**, then
-   **Adapter 1**, then **Advanced**, then **Port Forwarding**.
-2. Add a rule from host IP `127.0.0.1`, host port `2222`, to guest port
-   `22`. The host is your own computer, and the guest is the VM.
-3. In a terminal on your own computer, run this command:
-
-   ```bash
-   ssh -p 2222 dev@127.0.0.1
-   ```
-
-In this command, `dev` is the Ubuntu account you created during installation,
-and `127.0.0.1` with port `2222` uses the port-forwarding rule to reach the
-VM. When SSH asks for a password, enter the password you chose for `dev`. If
-your Ubuntu user has another name, use that name instead of `dev`.
+The automated setup installs the labs inside `workstation` automatically.
+If you built your own Ubuntu Server VM manually, install the labs inside it
+with the command below.
 
 ## Get the labs
 
@@ -300,6 +228,7 @@ lab's score.
 | `sudo lab abandon` | Cleans up and stops the current lab. |
 | `lab report` | Shows strengths and weaknesses across finished labs. It counts every attempt, including failed ones. |
 | `sudo lab status` | Shows whether a lab is in progress. |
+| `sudo lab env check` | Checks that `workstation` can reach `servera` and `serverb` for multi-machine labs. |
 | `lab --help` | Lists all commands. |
 
 Grading accepts any valid method. It does not read your shell history.
@@ -393,7 +322,7 @@ Your terminal was inside the lab workspace, which finishing removed. Run
 `cd ~`.
 
 **sudo stops working after the sudo lab.**
-Restore the `clean-install` snapshot or, from a root console, run
+Restore the `clean-base` snapshot or, from a root console, run
 `lpl-recover-sudo`. It removes only the sudoers files created by the labs.
 
 ## Safety
