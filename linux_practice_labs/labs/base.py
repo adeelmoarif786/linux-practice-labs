@@ -270,20 +270,54 @@ def _cleanup_netns(entry: dict[str, Any]) -> None:
         run(["ip", "netns", "del", str(name)], check=False)
 
 
+def _user_has_processes(uid: int) -> bool:
+    for proc in Path("/proc").iterdir():
+        if not proc.name.isdigit():
+            continue
+        try:
+            lines = (proc / "status").read_text(encoding="utf-8", errors="replace").splitlines()
+        except OSError:
+            continue
+        info = {}
+        for line in lines:
+            key, _, value = line.partition(":")
+            if key in ("State", "Uid"):
+                info[key] = value.split()
+        if info.get("State", [""])[0] in ("Z", "X"):
+            continue
+        # pkill -u matches the effective user ID.
+        uids = info.get("Uid", [])
+        if len(uids) >= 2 and int(uids[1]) == uid:
+            return True
+    return False
+
+
 def _cleanup_user(entry: dict[str, Any]) -> None:
     name = entry.get("name")
     if not name or not user_exists(str(name)):
         return
     # Only remove accounts this lab created. The name was checked before creation.
-    # A cron job running during cleanup can leave the cron user's home behind.
+    # A student shell or a cron job still running as a lab user prevents userdel.
     home = None
     uid = None
-    if str(name).startswith("lplcron-"):
+    if str(name).startswith("lpl"):
         account = pwd.getpwnam(str(name))
         uid = account.pw_uid
-        if uid >= 1000 and uid != 65534 and account.pw_dir == f"/home/{name}":
+        if uid >= 1000 and uid != 65534:
+            for _ in range(20):
+                if not _user_has_processes(uid):
+                    break
+                run(["pkill", "-KILL", "-u", str(uid)], check=False)
+                time.sleep(0.1)
+    if (
+        str(name).startswith(("lplcron-", "lplacct-", "lplold-", "lplexp-"))
+        and uid is not None
+        and uid >= 1000
+        and uid != 65534
+    ):
+        account = pwd.getpwnam(str(name))
+        if account.pw_dir == f"/home/{name}":
             home = Path(account.pw_dir)
-            run(["pkill", "-KILL", "-u", str(uid)], check=False)
     run(["userdel", "-r", str(name)], check=False)
     if user_exists(str(name)):
         run(["userdel", str(name)], check=False)

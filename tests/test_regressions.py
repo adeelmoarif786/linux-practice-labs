@@ -237,5 +237,69 @@ class RegressionTests(unittest.TestCase):
             proc.wait()
 
 
+    def test_accounts_cleanup_stops_processes_of_lab_users(self):
+        import pwd
+        import subprocess
+        import time
+
+        for action in ("finish", "abandon"):
+            with self.subTest(action=action):
+                engine.start_lab("accounts")
+                variables = state.load_current()["variables"]
+                users = [variables["acct_user"], variables["retired_user"], variables["expired_user"]]
+                processes = []
+                try:
+                    for user in users:
+                        processes.append(subprocess.Popen(["/usr/sbin/runuser", "-u", user, "--", "sleep", "120"]))
+                        uid = pwd.getpwnam(user).pw_uid
+                        deadline = time.time() + 10
+                        while time.time() < deadline:
+                            if run(["pgrep", "-u", str(uid), "-x", "sleep"], check=False).returncode == 0:
+                                break
+                            time.sleep(0.1)
+                        self.assertEqual(run(["pgrep", "-u", str(uid), "-x", "sleep"], check=False).returncode, 0)
+                    if action == "finish":
+                        engine.finish_lab()
+                    else:
+                        engine.abandon_lab()
+                    for user in users:
+                        self.assertNotEqual(run(["getent", "passwd", user], check=False).returncode, 0, user)
+                        self.assertNotEqual(run(["getent", "group", user], check=False).returncode, 0, user)
+                        self.assertFalse((Path("/home") / user).exists(), user)
+                finally:
+                    for proc in processes:
+                        if proc.poll() is None:
+                            proc.kill()
+                        proc.wait()
+                    for user in users:
+                        if run(["getent", "passwd", user], check=False).returncode == 0:
+                            run(["userdel", "-r", user], check=False)
+
+    def test_packages_setup_waits_for_dpkg_lock(self):
+        from unittest import mock
+
+        from linux_practice_labs.labs import lab_folders
+        from linux_practice_labs.util import CommandError
+
+        folder = next(f for f in lab_folders() if f.name == "12-packages")
+        import importlib.util
+
+        spec = importlib.util.spec_from_file_location("lpl_packages_lock_test", folder / "lab.py")
+        module = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(module)
+        locked = CommandError(
+            "Command failed (2): dpkg -i x.deb\n"
+            "dpkg: error: dpkg frontend lock was locked by /usr/bin/python3.14 process with pid 1957"
+        )
+        with mock.patch.object(module, "run", side_effect=[locked, None]) as mocked, mock.patch.object(module.time, "sleep"):
+            module._install_when_unlocked(Path("/tmp/x.deb"))
+            self.assertEqual(mocked.call_count, 2)
+        other = CommandError("Command failed (2): dpkg -i x.deb\ndpkg: error: cannot access archive")
+        with mock.patch.object(module, "run", side_effect=other) as mocked:
+            with self.assertRaises(CommandError):
+                module._install_when_unlocked(Path("/tmp/x.deb"))
+            self.assertEqual(mocked.call_count, 1)
+
+
 if __name__ == "__main__":
     unittest.main()

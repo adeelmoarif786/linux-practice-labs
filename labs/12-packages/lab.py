@@ -6,11 +6,13 @@ import hashlib
 import os
 import random
 import shutil
+import sys
 import tempfile
+import time
 from pathlib import Path
 
 from linux_practice_labs.labs.base import Lab, LabContext, Task, Grade, token, chown_student
-from linux_practice_labs.util import run, read_text
+from linux_practice_labs.util import CommandError, run, read_text
 
 # Host-specific settings kept in one place for future multi-host portability.
 HOST_CONFIG = {
@@ -92,6 +94,35 @@ def _dpkg_status(pkg: str) -> str:
     if res.returncode != 0:
         return ""
     return res.stdout.strip()
+
+
+def _install_when_unlocked(deb: Path) -> None:
+    """Install the seed package, waiting if another process holds the dpkg lock."""
+    deadline = time.monotonic() + 600
+    announced = False
+    while True:
+        args = ["dpkg", "-i", str(deb)]
+        try:
+            run(args, timeout=120)
+            return
+        except CommandError as exc:
+            message = str(exc).lower()
+            locked = "lock" in message and (
+                "locked by" in message
+                or "could not acquire" in message
+                or "unable to acquire" in message
+                or "resource temporarily unavailable" in message
+            )
+            if not locked or time.monotonic() >= deadline:
+                raise
+            if not announced:
+                print(
+                    "Waiting for another package manager process (such as automatic updates) to finish...",
+                    file=sys.stderr,
+                    flush=True,
+                )
+                announced = True
+            time.sleep(2)
 
 
 class PackagesLab(Lab):
@@ -197,7 +228,7 @@ class PackagesLab(Lab):
             },
             conffiles=[f"/etc/{etc_sub}/purge.conf"],
         )
-        run(["dpkg", "-i", str(purge_deb)])
+        _install_when_unlocked(purge_deb)
         purge_deb.unlink()
 
         # Seed broken service config and incoming .deb for Task 6
