@@ -1,4 +1,4 @@
-# 06. Networking in isolated namespaces
+# 20. Networking in isolated namespaces
 
 Lab id: `networking`    Difficulty: intermediate
 

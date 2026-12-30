@@ -117,5 +117,50 @@ class RegressionTests(unittest.TestCase):
                     path.unlink()
 
 
+    def test_environment_leaves_real_dotfiles_byte_identical(self):
+        import hashlib
+        import pwd
+
+        student = os.environ.get("SUDO_USER") or pwd.getpwuid(os.getuid()).pw_name
+        home = Path(pwd.getpwnam(student).pw_dir)
+        targets = [home / ".bashrc", home / ".profile"]
+
+        def snapshot() -> dict[Path, bytes | None]:
+            return {
+                p: (hashlib.sha256(p.read_bytes()).digest() if p.is_file() else None)
+                for p in targets
+            }
+
+        before = snapshot()
+        for action in ("finish", "abandon"):
+            with self.subTest(action=action):
+                engine.start_lab("environment")
+                load_solvers()["environment"](partial=False)
+                if action == "finish":
+                    report = engine.finish_lab()
+                    self.assertIn("Score: 100/100", report)
+                else:
+                    engine.abandon_lab()
+                self.assertEqual(snapshot(), before, "real dotfiles changed during environment lab")
+
+    def test_viewing_stops_background_writer_on_cleanup(self):
+        import time
+
+        for action in ("finish", "abandon"):
+            with self.subTest(action=action):
+                engine.start_lab("viewing")
+                pid = state.load_current()["variables"].get("writer_pid")
+                self.assertIsInstance(pid, int)
+                os.kill(pid, 0)
+                if action == "finish":
+                    load_solvers()["viewing"](partial=False)
+                    self.assertIn("Score: 100/100", engine.finish_lab())
+                else:
+                    engine.abandon_lab()
+                time.sleep(0.2)
+                with self.assertRaises(OSError):
+                    os.kill(pid, 0)
+
+
 if __name__ == "__main__":
     unittest.main()

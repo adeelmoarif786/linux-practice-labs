@@ -133,7 +133,7 @@ Installing sets up no lab. It only installs the `lab` command and the
 packages the labs need, such as `acl` and `lvm2`. A lab's files, accounts,
 and other resources are created only when you run `sudo lab start <id>`, one
 lab at a time, and they are removed by `sudo lab finish`. Replace `<id>`
-with a lab ID from the `lab list` output below, such as `files`.
+with a lab ID from the `lab list` output below, such as `navigation`.
 
 Check the install:
 
@@ -145,7 +145,12 @@ lab list
 Available labs
 
 ID             DIFFICULTY     TOPIC          STATE        TITLE
+navigation     beginner       navigation     not started  Shell navigation and help
+filemgmt       beginner       filemgmt       not started  Creating and managing files
+viewing        beginner       viewing        not started  Viewing and editing files
+textproc       beginner       textproc       not started  Redirection, pipes, and text processing
 files          beginner       files          not started  Finding and managing files
+environment    beginner       environment    not started  Environment and shell configuration
 users          beginner       users          not started  Users and groups
 permissions    intermediate   permissions    not started  Permissions, special bits, and ACLs
 sudo           intermediate   sudo           not started  Sudo with least privilege
@@ -304,14 +309,23 @@ starting another.
 
 ## Labs
 
+Labs are ordered progressively from shell basics to system administration. See
+[docs/CURRICULUM.md](docs/CURRICULUM.md) for prerequisites and the planned Linux
+track.
+
 | ID | Lab | Topic | Difficulty |
 | --- | --- | --- | --- |
-| `files` | [labs/01-files](labs/01-files/README.md) | Finding and managing files | beginner |
-| `users` | [labs/02-users](labs/02-users/README.md) | Users and groups | beginner |
-| `permissions` | [labs/03-permissions](labs/03-permissions/README.md) | Permissions, SGID, sticky bit, and ACLs | intermediate |
-| `sudo` | [labs/04-sudo](labs/04-sudo/README.md) | Sudo with least privilege | intermediate |
-| `storage` | [labs/05-storage](labs/05-storage/README.md) | Partitions, LVM, filesystems, and mounts | intermediate |
-| `networking` | [labs/06-networking](labs/06-networking/README.md) | Addresses, routes, ports, and name resolution | intermediate |
+| `navigation` | [labs/01-navigation](labs/01-navigation/README.md) | Shell navigation and help | beginner |
+| `filemgmt` | [labs/02-filemgmt](labs/02-filemgmt/README.md) | Creating and managing files | beginner |
+| `viewing` | [labs/03-viewing](labs/03-viewing/README.md) | Viewing and editing files | beginner |
+| `textproc` | [labs/04-textproc](labs/04-textproc/README.md) | Redirection, pipes, and text processing | beginner |
+| `files` | [labs/05-files](labs/05-files/README.md) | Finding files, links, and archives | beginner |
+| `environment` | [labs/06-environment](labs/06-environment/README.md) | Environment and shell configuration | beginner |
+| `users` | [labs/07-users](labs/07-users/README.md) | Users and groups | beginner |
+| `permissions` | [labs/08-permissions](labs/08-permissions/README.md) | Permissions, SGID, sticky bit, and ACLs | intermediate |
+| `sudo` | [labs/10-sudo](labs/10-sudo/README.md) | Sudo with least privilege | intermediate |
+| `storage` | [labs/17-storage](labs/17-storage/README.md) | Partitions, LVM, filesystems, and mounts | intermediate |
+| `networking` | [labs/20-networking](labs/20-networking/README.md) | Addresses, routes, ports, and name resolution | intermediate |
 
 The storage lab uses a file-backed loop disk. It does not need a second virtual
 disk. The networking lab works inside network namespaces so SSH to the VM stays

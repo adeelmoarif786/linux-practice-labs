@@ -1,4 +1,4 @@
-# 05. Storage, LVM, and mounts
+# 17. Storage, LVM, and mounts
 
 Lab id: `storage`    Difficulty: intermediate
 

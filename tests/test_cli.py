@@ -17,6 +17,26 @@ class CliTests(unittest.TestCase):
     def test_list_runs(self) -> None:
         self.assertEqual(main(["list"]), 0)
 
+    def test_curriculum_order(self) -> None:
+        from linux_practice_labs.labs import lab_ids
+
+        self.assertEqual(
+            lab_ids(),
+            [
+                "navigation",
+                "filemgmt",
+                "viewing",
+                "textproc",
+                "files",
+                "environment",
+                "users",
+                "permissions",
+                "sudo",
+                "storage",
+                "networking",
+            ],
+        )
+
     def test_non_vm_is_refused_by_default(self) -> None:
         with mock.patch("linux_practice_labs.safety.detect_virtualization", return_value="none"):
             with self.assertRaises(SafetyError):

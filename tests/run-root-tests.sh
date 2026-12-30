@@ -124,6 +124,12 @@ for lab_id in lab_ids():
         if "Lab result: passed" not in full or "Score: 100/100" not in full:
             raise RuntimeError("full solution did not get full marks")
 
+        engine.start_lab(lab_id)
+        SOLVERS[lab_id](partial=True)
+        abandoned = engine.abandon_lab()
+        if "abandoned" not in abandoned.lower():
+            raise RuntimeError("abandon did not confirm lab abandonment")
+
         problems = _leftovers(
             before_users,
             before_groups,

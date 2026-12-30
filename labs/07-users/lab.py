@@ -28,13 +28,14 @@ class UsersLab(Lab):
     summary = "Create accounts, manage groups, and repair a broken login."
     skills = ["useradd", "groups", "account-lock", "break-fix"]
     distro_notes = (
-        "Ubuntu uses useradd, usermod, and passwd from the passwd package. "
-        "On RHEL-family systems the same commands exist, but the default home "
+        "Ubuntu includes adduser as a friendlier wrapper around useradd. "
+        "The grading accepts accounts created with either tool. On RHEL-based "
+        "systems, the default useradd flags are similar, though the default home "
         "directory layout and the wheel group differ from Ubuntu's sudo group."
     )
     scenario = (
-        "A new operator is joining the team, a contractor has left, and a helper "
-        "account cannot log in."
+        "A new operator is joining the team, a background service needs a non-login "
+        "account, a contractor has left, and a helper account cannot log in."
     )
     root_reason = (
         "Creating and removing lab user accounts requires root. "
@@ -47,14 +48,23 @@ class UsersLab(Lab):
             "token": mark,
             "group": f"lpl{mark}ops",
             "operator": f"lpl{mark}mira",
+            "service": f"lpl{mark}svc",
             "helper": f"lpl{mark}noah",
             "departed": f"lpl{mark}old",
         }
 
     def setup(self, ctx: LabContext) -> None:
-        for name in (ctx.var("operator"), ctx.var("helper"), ctx.var("departed")):
+        for name in (
+            ctx.var("operator"),
+            ctx.var("service"),
+            ctx.var("helper"),
+            ctx.var("departed"),
+        ):
             ensure_absent_user(name)
         ensure_absent_group(ctx.var("group"))
+
+        # Track the service account the student will create so cleanup removes it.
+        ctx.track("user", name=ctx.var("service"))
 
         # The helper account exists but cannot log in. The student repairs it.
         run(
@@ -88,8 +98,6 @@ class UsersLab(Lab):
         run(["chpasswd"], input_text=f"{ctx.var('departed')}:{password}\n")
         ctx.variables["departed_has_password"] = True
 
-        shared = ctx.workdir / "shared"
-        shared.mkdir(parents=True)
         shutil.copyfile(self.data_dir / "README.txt", ctx.workdir / "README.txt")
         chown_student(ctx.workdir, ctx.student)
 
@@ -98,7 +106,41 @@ class UsersLab(Lab):
         operator = ctx.var("operator")
         helper = ctx.var("helper")
         departed = ctx.var("departed")
-        shared = ctx.workdir / "shared"
+        service = ctx.variables.get("service")
+        if service:
+            task5 = Task(
+                5,
+                "Create a non-login service account",
+                (
+                    f"Create a service account named {service} with no home directory "
+                    "and login shell /usr/sbin/nologin."
+                ),
+                ["useradd"],
+                "Practice creating a non-login service account with useradd -M -s /usr/sbin/nologin.",
+                [
+                    "Service accounts should not allow interactive shell logins.",
+                    "Use -M (or --no-create-home) and -s /usr/sbin/nologin with useradd.",
+                    f"The account name must be {service}.",
+                ],
+            )
+        else:
+            # Backward compatibility for a users lab started before this update.
+            shared = ctx.workdir / "shared"
+            task5 = Task(
+                5,
+                "Prepare the shared directory",
+                (
+                    f"Make {shared} owned by user {operator} and group {group}, "
+                    "and set its mode to 2770."
+                ),
+                ["groups", "useradd"],
+                "Practice combining ownership and group access on a shared directory.",
+                [
+                    "chown can set both the user and the group.",
+                    "The mode 2770 includes the setgid bit.",
+                    "The directory already exists in the lab workspace.",
+                ],
+            )
         return [
             Task(
                 1,
@@ -154,21 +196,7 @@ class UsersLab(Lab):
                     f"Leave the account {departed} in place.",
                 ],
             ),
-            Task(
-                5,
-                "Prepare the shared directory",
-                (
-                    f"Make {shared} owned by user {operator} and group {group}, "
-                    "and set its mode to 2770."
-                ),
-                ["groups", "useradd"],
-                "Practice combining ownership and group access on a shared directory.",
-                [
-                    "chown can set both the user and the group.",
-                    "The mode 2770 includes the setgid bit.",
-                    "The directory already exists in the lab workspace.",
-                ],
-            ),
+            task5,
             Task(
                 6,
                 "Repair the helper login",
@@ -230,6 +258,16 @@ class UsersLab(Lab):
             return Grade(True, f"User {departed} is locked and still present.")
 
         if number == 5:
+            service = ctx.variables.get("service")
+            if service:
+                info = user_info(service)
+                if info is None:
+                    return Grade(False, f"User {service} does not exist.")
+                if info.pw_shell not in {"/usr/sbin/nologin", "/sbin/nologin"}:
+                    return Grade(False, f"User {service} does not have login shell /usr/sbin/nologin.")
+                if info.pw_dir and Path(info.pw_dir).is_dir():
+                    return Grade(False, f"User {service} should not have a home directory created on disk.")
+                return Grade(True, f"Service account {service} was created with no home directory and nologin shell.")
             shared = ctx.workdir / "shared"
             owners = owner_names(shared)
             mode = file_mode(shared)

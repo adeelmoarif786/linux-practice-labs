@@ -1,4 +1,4 @@
-# 01. Finding and managing files
+# 05. Finding files, links, and archives
 
 Lab id: `files`    Difficulty: beginner
 

@@ -1,0 +1,10 @@
+# Isolated lab .bashrc (your real ~/.bashrc is untouched)
+case $- in
+    *i*) ;;
+      *) return;;
+esac
+
+PS1='lab:\w\$ '
+
+# Broken line left by a teammate: overwrites PATH instead of extending it.
+export PATH="/nonexistent/only"

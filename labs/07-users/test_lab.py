@@ -12,6 +12,7 @@ def solve(partial: bool = False) -> None:
     variables = cur["variables"]
     group = variables["group"]
     operator = variables["operator"]
+    service = variables["service"]
     helper = variables["helper"]
     departed = variables["departed"]
     run(["groupadd", group])
@@ -30,9 +31,15 @@ def solve(partial: bool = False) -> None:
     )
     run(["usermod", "-aG", group, operator])
     run(["passwd", "-l", departed])
-    shared = Path(cur["workdir"]) / "shared"
-    run(["chown", f"{operator}:{group}", str(shared)])
-    run(["chmod", "2770", str(shared)])
+    run(
+        [
+            "useradd",
+            "--no-create-home",
+            "--shell",
+            "/usr/sbin/nologin",
+            service,
+        ]
+    )
     run(["usermod", "--shell", "/bin/bash", helper])
     run(["usermod", "-aG", group, helper])
 

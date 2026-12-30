@@ -1,4 +1,4 @@
-# 03. Permissions, special bits, and ACLs
+# 08. Permissions, special bits, and ACLs
 
 Lab id: `permissions`    Difficulty: intermediate
 

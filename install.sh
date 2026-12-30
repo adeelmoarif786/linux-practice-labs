@@ -117,4 +117,4 @@ chmod 0755 /var/lib/linux-practice-labs
 
 echo "Installed Linux Practice Labs."
 echo "List labs with: lab list"
-echo "Start a lab with: sudo lab start files"
+echo "Start a lab with: sudo lab start navigation"

@@ -1,4 +1,4 @@
-# 04. Sudo with least privilege
+# 10. Sudo with least privilege
 
 Lab id: `sudo`    Difficulty: intermediate
 
