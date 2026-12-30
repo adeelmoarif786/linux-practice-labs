@@ -65,7 +65,7 @@ fi
 echo "$CHECK_OUTPUT"
 
 need_packages=()
-for package in python3 acl attr lvm2 iproute2 fdisk parted; do
+for package in python3 acl attr lvm2 iproute2 fdisk parted cron at; do
   if ! dpkg -s "$package" >/dev/null 2>&1; then
     need_packages+=("$package")
   fi

@@ -158,6 +158,18 @@ def cleanup_resources(resources: list[dict[str, Any]]) -> None:
                 _cleanup_user(entry)
             elif kind == "group":
                 _cleanup_group(entry)
+            elif kind == "process_tag":
+                _cleanup_process_tag(entry)
+            elif kind == "systemd_unit":
+                _cleanup_systemd_unit(entry)
+            elif kind == "apt_package":
+                _cleanup_apt_package(entry)
+            elif kind == "apt_source":
+                _cleanup_apt_source(entry)
+            elif kind == "crontab":
+                _cleanup_crontab(entry)
+            elif kind == "at_marker":
+                _cleanup_at_marker(entry)
             elif kind == "path":
                 _cleanup_path(entry.get("path"))
         except Exception:
@@ -263,9 +275,25 @@ def _cleanup_user(entry: dict[str, Any]) -> None:
     if not name or not user_exists(str(name)):
         return
     # Only remove accounts this lab created. The name was checked before creation.
+    # A cron job running during cleanup can leave the cron user's home behind.
+    home = None
+    uid = None
+    if str(name).startswith("lplcron-"):
+        account = pwd.getpwnam(str(name))
+        uid = account.pw_uid
+        if uid >= 1000 and uid != 65534 and account.pw_dir == f"/home/{name}":
+            home = Path(account.pw_dir)
+            run(["pkill", "-KILL", "-u", str(uid)], check=False)
     run(["userdel", "-r", str(name)], check=False)
     if user_exists(str(name)):
         run(["userdel", str(name)], check=False)
+    if home is not None and not user_exists(str(name)):
+        try:
+            info = home.lstat()
+        except FileNotFoundError:
+            info = None
+        if info is not None and (home.is_symlink() or info.st_uid == uid):
+            _cleanup_path(home)
     # Ubuntu creates a private group with the same name as the user.
     if group_exists(str(name)):
         run(["groupdel", str(name)], check=False)
@@ -290,3 +318,133 @@ def _cleanup_path(path: Any) -> None:
             target.unlink()
         except OSError:
             run(["rm", "-f", str(target)], check=False)
+
+
+APT_LOCK_WAIT = 600
+
+
+def _cleanup_run(args: list[str], timeout: int = 60):
+    """Run a cleanup command; a timeout or missing command must not abort cleanup."""
+    from linux_practice_labs.util import CommandError
+
+    try:
+        return run(args, check=False, timeout=timeout)
+    except CommandError:
+        return None
+
+
+def _cleanup_process_tag(entry: dict[str, Any]) -> None:
+    tag = entry.get("tag")
+    if not tag or not isinstance(tag, str):
+        return
+    my_pid = os.getpid()
+    matched: list[int] = []
+    for proc_dir in Path("/proc").iterdir():
+        if not proc_dir.name.isdigit():
+            continue
+        pid = int(proc_dir.name)
+        if pid == my_pid:
+            continue
+        try:
+            cmdline = (proc_dir / "cmdline").read_bytes().decode("utf-8", errors="replace")
+        except OSError:
+            continue
+        if tag in cmdline:
+            matched.append(pid)
+    for pid in matched:
+        try:
+            os.kill(pid, 15)
+        except OSError:
+            pass
+    if matched:
+        time.sleep(0.2)
+    for pid in matched:
+        try:
+            os.kill(pid, 9)
+        except OSError:
+            pass
+
+
+def _cleanup_systemd_unit(entry: dict[str, Any]) -> None:
+    name = entry.get("name")
+    unit_dir = Path(entry.get("unit_dir") or "/etc/systemd/system")
+    if not name or not isinstance(name, str) or not name.startswith("lpl-"):
+        return
+    for action in ("stop", "disable", "reset-failed"):
+        _cleanup_run(["systemctl", action, name])
+    _cleanup_path(unit_dir / name)
+    _cleanup_path(unit_dir / f"{name}.d")
+    for wants in unit_dir.glob("*.wants"):
+        link = wants / name
+        if link.is_symlink() or link.exists():
+            _cleanup_path(link)
+    _cleanup_run(["systemctl", "daemon-reload"])
+    # Persistent timers record their last run here, and removing the unit leaves it behind.
+    if name.endswith(".timer") and str(unit_dir) == "/etc/systemd/system":
+        _cleanup_path(Path("/var/lib/systemd/timers") / f"stamp-{name}")
+
+
+def _cleanup_apt_package(entry: dict[str, Any]) -> None:
+    name = entry.get("name")
+    if not name or not isinstance(name, str) or not name.startswith("lpl-"):
+        return
+    # unattended-upgrades or another apt run can hold the dpkg lock for minutes.
+    # Wait for it instead of giving up and leaving the lab package installed.
+    for _ in range(3):
+        _cleanup_run(["apt-mark", "unhold", name])
+        # apt-get waits for the dpkg lock (DPkg::Lock::Timeout); plain dpkg does not.
+        _cleanup_run(
+            [
+                "apt-get",
+                "-o",
+                f"DPkg::Lock::Timeout={APT_LOCK_WAIT}",
+                "-o",
+                f"DPkg::Lock::Timeout::={APT_LOCK_WAIT}",
+                "purge",
+                "-y",
+                name,
+            ],
+            timeout=APT_LOCK_WAIT + 60,
+        )
+        _cleanup_run(["dpkg", "--purge", "--force-all", name])
+        status = _cleanup_run(["dpkg-query", "-W", "-f=${Status}", name])
+        if status is None or status.returncode != 0:
+            break
+        time.sleep(2)
+
+
+def _cleanup_apt_source(entry: dict[str, Any]) -> None:
+    path = entry.get("path")
+    if path:
+        _cleanup_path(path)
+    tag = entry.get("list_tag")
+    if tag and isinstance(tag, str):
+        lists_dir = Path("/var/lib/apt/lists")
+        if lists_dir.is_dir():
+            for item in lists_dir.iterdir():
+                if tag in item.name and item.is_file():
+                    _cleanup_path(item)
+
+
+def _cleanup_crontab(entry: dict[str, Any]) -> None:
+    user = entry.get("user")
+    if not user or not isinstance(user, str) or not user.startswith("lpl"):
+        return
+    run(["crontab", "-r", "-u", user], check=False)
+
+
+def _cleanup_at_marker(entry: dict[str, Any]) -> None:
+    marker = entry.get("marker")
+    if not marker or not isinstance(marker, str):
+        return
+    listed = run(["atq"], check=False)
+    if listed.returncode != 0:
+        return
+    for line in listed.stdout.splitlines():
+        parts = line.split()
+        if not parts or not parts[0].isdigit():
+            continue
+        job_id = parts[0]
+        body = run(["at", "-c", job_id], check=False)
+        if body.returncode == 0 and marker in body.stdout:
+            run(["atrm", job_id], check=False)

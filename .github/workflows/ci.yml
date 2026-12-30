@@ -12,7 +12,7 @@ jobs:
       - name: Install lab dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install -y acl attr lvm2 iproute2 fdisk parted shellcheck
+          sudo apt-get install -y acl attr lvm2 iproute2 fdisk parted cron at shellcheck
       - name: Lint
         run: |
           python3 -m compileall -q linux_practice_labs labs tests

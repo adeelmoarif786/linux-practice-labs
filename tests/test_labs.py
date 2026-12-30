@@ -49,6 +49,24 @@ def _leftovers(before_users, before_groups, before_loops, before_vgs, before_net
     mounts = Path("/proc/self/mountinfo").read_text(encoding="utf-8")
     if "/var/tmp/linux-practice-labs/" in mounts:
         problems.append("lab mount left behind")
+    for path in Path("/etc/systemd/system").glob("lpl-*"):
+        problems.append(f"systemd unit left behind: {path}")
+    for path in Path("/var/lib/systemd/timers").glob("stamp-lpl-*"):
+        problems.append(f"systemd timer timestamp left behind: {path}")
+    for path in Path("/home").glob("lplcron-*"):
+        problems.append(f"lab user home still present: {path}")
+    for path in Path("/etc/cron.d").glob("lpl-*"):
+        problems.append(f"cron.d file left behind: {path}")
+    for path in Path("/etc/apt/sources.list.d").glob("lpl-*"):
+        problems.append(f"apt source left behind: {path}")
+    pkgs = run(["dpkg-query", "-W", "-f=${Package}\n", "lpl-*"], check=False).stdout.split()
+    for pkg in pkgs:
+        if pkg.startswith("lpl-"):
+            problems.append(f"lab package left behind: {pkg}")
+    holds = run(["apt-mark", "showhold"], check=False).stdout.split()
+    for pkg in holds:
+        if pkg.startswith("lpl-"):
+            problems.append(f"lab package hold left behind: {pkg}")
     return problems
 
 

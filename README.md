@@ -81,7 +81,13 @@ files          beginner       files          not started  Finding and managing f
 environment    beginner       environment    not started  Environment and shell configuration
 users          beginner       users          not started  Users and groups
 permissions    intermediate   permissions    not started  Permissions, special bits, and ACLs
+accounts       beginner       accounts       not started  Account lifecycle and default permissions
 sudo           intermediate   sudo           not started  Sudo with least privilege
+processes      intermediate   processes      not started  Processes and signals
+packages       intermediate   packages       not started  Package management with apt and dpkg
+scripting      intermediate   scripting      not started  Bash scripting
+systemd        intermediate   systemd        not started  systemd services and journald
+scheduling     intermediate   scheduling     not started  Scheduling jobs with cron, at, and systemd timers
 storage        intermediate   storage        not started  Storage, LVM, and mounts
 networking     intermediate   networking     not started  Networking in isolated namespaces
 

@@ -20,13 +20,13 @@ without renumbering existing folders. Lab IDs stay stable.
 | 06 | `labs/06-environment` | `environment` | built | `navigation`–`files` | Shell vs exported variables, `export`, `PATH`, `which`/`type`, aliases, isolated `.bashrc` and `.profile` |
 | 07 | `labs/07-users` | `users` | built | `navigation`–`environment` | `groupadd`, `useradd`, supplementary groups, locking accounts, non-login service accounts, fixing login shells |
 | 08 | `labs/08-permissions` | `permissions` | built | `users` | `chown`, `chmod`, setgid, sticky bit, POSIX ACLs (`setfacl`/`getfacl`), directory execute permission |
-| 09 | `labs/09-accounts` | `accounts` | planned | `users`, `permissions` | Switching users (`su -`), passwords and aging (`chage`), deleting accounts/groups, `umask`, SUID audit |
+| 09 | `labs/09-accounts` | `accounts` | built | `users`, `permissions` | Switching users (`su -`), passwords and aging (`chage`), deleting accounts/groups, `umask`, SUID audit |
 | 10 | `labs/10-sudo` | `sudo` | built | `users`, `permissions` | Least-privilege sudoers drop-ins, `NOPASSWD`, `0440` root ownership, `sudo -l`, `visudo -cf` |
-| 11 | `labs/11-processes` | `processes` | planned | `environment`, `sudo` | `ps`, `top`, `pgrep`, `kill` signals, `nice`/`renice`, job control (`jobs`, `fg`, `bg`) |
-| 12 | `labs/12-packages` | `packages` | planned | `sudo`, `processes` | `apt`, `dpkg`, package holds, purge, signed repositories, broken dependencies |
-| 13 | `labs/13-scripting` | `scripting` | planned | `textproc`, `environment`, `permissions` | Bash scripts, arguments, quoting, exit codes, conditionals, loops, `set -euo pipefail`, `shellcheck` |
-| 14 | `labs/14-systemd` | `systemd` | planned | `processes`, `sudo`, `viewing` | `systemctl`, custom service units, drop-ins, `journalctl`, persistent journals |
-| 15 | `labs/15-scheduling` | `scheduling` | planned | `systemd`, `scripting` | `cron`/`crontab`, `at`, systemd timers |
+| 11 | `labs/11-processes` | `processes` | built | `environment`, `sudo` | `ps`, `top`, `pgrep`, `kill` signals, `nice`/`renice`, job control (`jobs`, `fg`, `bg`) |
+| 12 | `labs/12-packages` | `packages` | built | `sudo`, `processes` | `apt`, `dpkg`, package holds, purge, signed repositories, broken dependencies |
+| 13 | `labs/13-scripting` | `scripting` | built | `textproc`, `environment`, `permissions` | Bash scripts, arguments, quoting, exit codes, conditionals, loops, `set -euo pipefail`, `shellcheck` |
+| 14 | `labs/14-systemd` | `systemd` | built | `processes`, `sudo`, `viewing` | `systemctl`, custom service units, drop-ins, `journalctl`, persistent journals |
+| 15 | `labs/15-scheduling` | `scheduling` | built | `systemd`, `scripting` | `cron`/`crontab`, `at`, systemd timers |
 | 16 | `labs/16-backups` | `backups` | planned | `files`, `scheduling` | Extracting archives, `gzip`/`bzip2`, `rsync`, checksums, verified restore |
 | 17 | `labs/17-storage` | `storage` | built | `sudo`, `navigation`–`permissions` | Loop disks, GPT partitions, LVM PV/VG/LV, `ext4`, mounting, online volume and filesystem growth |
 | 18 | `labs/18-storage-adv` | `storage-adv` | planned | `storage` | Persistent `/etc/fstab` by UUID, XFS/VFAT, swap, `df -i` inode exhaustion, `fsck`, automounts |

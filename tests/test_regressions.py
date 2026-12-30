@@ -162,5 +162,80 @@ class RegressionTests(unittest.TestCase):
                     os.kill(pid, 0)
 
 
+    def test_processes_kills_all_lab_processes_on_cleanup(self):
+        import time
+
+        for action in ("finish", "abandon"):
+            with self.subTest(action=action):
+                engine.start_lab("processes")
+                v = state.load_current()["variables"]
+                pids = [v["worker_pid"], v["batch_pid"], v["daemon_pid"]]
+                if action == "finish":
+                    load_solvers()["processes"](partial=False)
+                    self.assertIn("Score: 100/100", engine.finish_lab())
+                else:
+                    engine.abandon_lab()
+                time.sleep(0.3)
+                for pid in pids:
+                    self.assertFalse(Path(f"/proc/{pid}").exists(), f"PID {pid} still alive after {action}")
+
+    def test_packages_restores_dpkg_and_holds_on_cleanup(self):
+        before_dpkg = run(["dpkg-query", "-W", "-f=${Package}:${Status}\n"]).stdout
+        before_holds = run(["apt-mark", "showhold"]).stdout
+        for action in ("finish", "abandon"):
+            with self.subTest(action=action):
+                engine.start_lab("packages")
+                if action == "finish":
+                    load_solvers()["packages"](partial=False)
+                    self.assertIn("Score: 100/100", engine.finish_lab())
+                else:
+                    load_solvers()["packages"](partial=True)
+                    engine.abandon_lab()
+                self.assertEqual(run(["dpkg-query", "-W", "-f=${Package}:${Status}\n"]).stdout, before_dpkg)
+                self.assertEqual(run(["apt-mark", "showhold"]).stdout, before_holds)
+                self.assertEqual(list(Path("/etc/apt/sources.list.d").glob("lpl-*")), [])
+
+
+    def test_scheduling_removes_persistent_timer_stamp(self):
+        for action in ("finish", "abandon"):
+            with self.subTest(action=action):
+                engine.start_lab("scheduling")
+                timer = state.load_current()["variables"]["report_timer"]
+                load_solvers()["scheduling"](partial=False)
+                stamp = Path("/var/lib/systemd/timers") / f"stamp-{timer}"
+                if action == "finish":
+                    self.assertIn("Score: 100/100", engine.finish_lab())
+                else:
+                    engine.abandon_lab()
+                self.assertFalse(stamp.exists(), f"{stamp} left after {action}")
+
+
+    def test_scheduling_removes_home_while_cron_user_is_running(self):
+        import subprocess
+        import time
+
+        engine.start_lab("scheduling")
+        user = state.load_current()["variables"]["cron_user"]
+        home = Path("/home") / user
+        proc = subprocess.Popen(["/usr/sbin/runuser", "-u", user, "--", "sleep", "120"])
+        try:
+            uid = __import__("pwd").getpwnam(user).pw_uid
+            deadline = time.time() + 10
+            while time.time() < deadline:
+                found = run(["pgrep", "-u", str(uid), "-x", "sleep"], check=False)
+                if found.returncode == 0:
+                    break
+                time.sleep(0.1)
+            self.assertEqual(found.returncode, 0, "test process did not start as the cron user")
+            self.assertTrue(home.is_dir())
+            engine.abandon_lab()
+            self.assertFalse(home.exists(), f"{home} left behind")
+            self.assertNotEqual(run(["getent", "passwd", user], check=False).returncode, 0)
+        finally:
+            if proc.poll() is None:
+                proc.kill()
+            proc.wait()
+
+
 if __name__ == "__main__":
     unittest.main()

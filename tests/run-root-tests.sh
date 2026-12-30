@@ -198,6 +198,16 @@ for name in run(["ip", "netns", "list"], check=False).stdout.split():
         problems.append(f"lab namespace still present: {name}")
 for path in Path("/etc/sudoers.d").glob("lpl-*"):
     problems.append(f"lab sudoers file still present: {path}")
+for path in Path("/etc/systemd/system").glob("lpl-*"):
+    problems.append(f"lab systemd unit still present: {path}")
+for path in Path("/var/lib/systemd/timers").glob("stamp-lpl-*"):
+    problems.append(f"lab systemd timer timestamp still present: {path}")
+for path in Path("/home").glob("lplcron-*"):
+    problems.append(f"lab user home still present: {path}")
+for path in Path("/etc/cron.d").glob("lpl-*"):
+    problems.append(f"lab cron.d file still present: {path}")
+for path in Path("/etc/apt/sources.list.d").glob("lpl-*"):
+    problems.append(f"lab apt source still present: {path}")
 
 if problems:
     failed = True
