@@ -13,7 +13,9 @@ code, data, and tests.
 
 ## What you need
 
-Use a disposable VM. Do not run the labs on a machine that holds real work.
+Use a disposable virtual machine (VM), which is a separate computer that runs
+in a window on your own computer. Do not run the labs on a machine that holds
+real work.
 
 This setup was tested with the following VM:
 
@@ -50,32 +52,23 @@ downloads git and the packages the labs need if they are missing.
 VirtualBox 7.2 opens on its **Home** page, which does not list your VMs. To see
 them, click **Machines**, the second icon in the strip on the left.
 
-Optional: to log in to the VM with SSH from your own computer, open the VM's
-**Settings**, then **Network**, then **Adapter 1**, then **Advanced**, then
-**Port Forwarding**, and add a rule from host IP `127.0.0.1`, host port
-`2222`, to guest port `22`. Then connect with:
-
-```bash
-ssh -p 2222 dev@127.0.0.1
-```
-
-The labs themselves do not need SSH.
-
 ## Install Ubuntu
 
 1. Start the VM and install Ubuntu Server.
 2. Use the whole virtual disk. This is the VM's own disk, not your computer's.
 3. When asked for your name, your server's name, and your username:
    - Your server's name (hostname): `workstation`
-   - Your username: `dev`
+   - Your username: `dev` (the account you will use for all examples in this guide)
    - Choose a password you will remember.
 4. Tick **Install OpenSSH server** when it asks.
 5. When the install finishes, choose **Reboot Now**. If it asks you to remove
    the installation medium, press Enter.
-6. Log in as `dev`.
+6. Log in as `dev`, using the password you chose for this account during the
+   installation.
 
 With the default storage layout, the installer puts the root filesystem on LVM
-and uses part of the disk for it. On the tested 25 GB disk, the root partition
+(Logical Volume Manager, a way of managing disk space) and uses part of the
+disk for it. On the tested 25 GB disk, the root partition
 was 12 GB and the rest stayed free for later.
 
 The labs also work if your user has another name. If so, replace `dev` with
@@ -86,10 +79,34 @@ VirtualBox, open **Snapshots** and choose **Take**, and name it
 `clean-install`. If a mistake ever leaves the VM awkward to use, restore that
 snapshot.
 
+## Optional: connect to the VM with SSH
+
+You can do all the labs in the VM's own window in VirtualBox. If you prefer,
+you can instead use SSH to open a terminal in the VM from your own computer.
+This uses the OpenSSH server you selected during the Ubuntu installation. The
+labs themselves do not need SSH.
+
+1. In VirtualBox, open the VM's **Settings**, then **Network**, then
+   **Adapter 1**, then **Advanced**, then **Port Forwarding**.
+2. Add a rule from host IP `127.0.0.1`, host port `2222`, to guest port
+   `22`. The host is your own computer, and the guest is the VM.
+3. In a terminal on your own computer, run this command:
+
+   ```bash
+   ssh -p 2222 dev@127.0.0.1
+   ```
+
+In this command, `dev` is the Ubuntu account you created during installation,
+and `127.0.0.1` with port `2222` uses the port-forwarding rule to reach the
+VM. When SSH asks for a password, enter the password you chose for `dev`. If
+your Ubuntu user has another name, use that name instead of `dev`.
+
 ## Get the labs
 
 Inside the Ubuntu VM, logged in as `dev`, download `get-labs.sh` and run it
-as your normal user, without sudo:
+as your normal user. Do not put `sudo` in front of it. `sudo` runs a command
+with administrator rights, and the installer asks for those rights itself when
+it needs them:
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/adeelmoarif786/linux-practice-labs/main/get-labs.sh -o get-labs.sh
@@ -98,8 +115,9 @@ bash get-labs.sh
 
 `get-labs.sh` installs git if needed, downloads the labs from
 [https://github.com/adeelmoarif786/linux-practice-labs](https://github.com/adeelmoarif786/linux-practice-labs)
-to `~/linux-practice-labs`, and runs the installer. It asks for your password
-when it needs sudo.
+to `~/linux-practice-labs`, and runs the installer. `~` means your home
+directory, `/home/dev` for the `dev` account. The installer asks for your
+password when it needs administrator rights.
 
 To install from a copy you already have instead:
 
@@ -114,7 +132,8 @@ The install works when the folder path contains spaces. Quote the path if you
 Installing sets up no lab. It only installs the `lab` command and the
 packages the labs need, such as `acl` and `lvm2`. A lab's files, accounts,
 and other resources are created only when you run `sudo lab start <id>`, one
-lab at a time, and they are removed by `sudo lab finish`.
+lab at a time, and they are removed by `sudo lab finish`. Replace `<id>`
+with a lab ID from the `lab list` output below, such as `files`.
 
 Check the install:
 
