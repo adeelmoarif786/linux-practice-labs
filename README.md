@@ -226,16 +226,22 @@ lab's score.
 | --- | --- |
 | `lab list` | Shows each lab's topic, difficulty, and whether you have completed it. |
 | `sudo lab start <id>` | Prepares that lab and prints the scenario and tasks. |
-| `sudo lab tasks` | Prints the tasks of the current lab again. |
-| `sudo lab hint <n>` | Reveals the next hint for one task. Each hint subtracts 5 points. |
-| `sudo lab check` | Shows which tasks are done. It does not end the lab and does not give the answers. |
-| `sudo lab finish` | Grades each task from the real system state, shows what you practised and what to revisit, then removes the resources that lab created. |
-| `sudo lab reset` | Cleans up the current lab and starts it again. |
-| `sudo lab abandon` | Cleans up and stops the current lab. |
+| `sudo lab tasks [<id>]` | Prints the tasks of the current lab again. |
+| `sudo lab hint <n> [<id>]` | Reveals the next hint for one task. Each hint subtracts 5 points. |
+| `sudo lab check [<id>]` | Shows which tasks are done. It does not end the lab and does not give the answers. |
+| `sudo lab finish [<id>]` | Grades each task from the real system state, shows what you practised and what to revisit, then removes the resources that lab created. |
+| `sudo lab reset [<id>]` | Cleans up the current lab and starts it again. |
+| `sudo lab abandon [<id>]` | Cleans up and stops the current lab. |
 | `lab report` | Shows strengths and weaknesses across finished labs. It counts every attempt, including failed ones. |
 | `sudo lab status` | Shows whether a lab is in progress. |
 | `sudo lab env check` | Checks that `workstation` can reach `servera` and `serverb` for multi-machine labs. |
 | `lab --help` | Lists all commands. |
+
+`[<id>]` means the lab ID is optional. These commands act on the running lab,
+so you can leave it out or use the ID shown by `lab list`. For example,
+`sudo lab finish` and `sudo lab finish navigation` do the same thing when
+`navigation` is running. If the ID names a different lab, the command stops
+without changing anything.
 
 Grading accepts any valid method. It does not read your shell history.
 

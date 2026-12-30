@@ -19,6 +19,7 @@ from linux_practice_labs.engine import (
     start_lab,
     status_text,
 )
+from linux_practice_labs.labs import get_lab
 from linux_practice_labs.safety import OVERRIDE_FLAG, SafetyError, reexec_with_sudo, require_virtual_machine
 
 
@@ -51,13 +52,23 @@ def build_parser() -> argparse.ArgumentParser:
     sub.add_parser("list", help="List labs, difficulty, and completion state.")
     start = sub.add_parser("start", help="Start a lab and print its tasks.")
     start.add_argument("lab_id")
-    sub.add_parser("tasks", help="Show the current lab tasks again.")
-    hint = sub.add_parser("hint", help="Reveal the next hint for a task.")
-    hint.add_argument("task_number", type=int)
-    sub.add_parser("check", help="Check progress without ending the lab.")
-    sub.add_parser("finish", help="Grade the lab, show the result, and clean up.")
-    sub.add_parser("reset", help="Clean up the current lab and start it again.")
-    sub.add_parser("abandon", help="Stop the current lab and clean up.")
+    current_commands = {
+        "tasks": sub.add_parser("tasks", help="Show the current lab tasks again."),
+        "hint": sub.add_parser("hint", help="Reveal the next hint for a task."),
+        "check": sub.add_parser("check", help="Check progress without ending the lab."),
+        "finish": sub.add_parser("finish", help="Grade the lab, show the result, and clean up."),
+        "reset": sub.add_parser("reset", help="Clean up the current lab and start it again."),
+        "abandon": sub.add_parser("abandon", help="Stop the current lab and clean up."),
+    }
+    current_commands["hint"].add_argument("task_number", type=int)
+    for command_parser in current_commands.values():
+        command_parser.add_argument(
+            "lab_id",
+            nargs="?",
+            default=None,
+            metavar="id",
+            help="Optional lab ID. If given, it must match the running lab.",
+        )
     sub.add_parser("status", help="Show whether a lab is in progress.")
     sub.add_parser("report", help="Show strengths and weaknesses across finished labs.")
     env_parser = sub.add_parser("env", help="Inspect the multi-machine lab environment.")
@@ -100,6 +111,19 @@ def main(argv: list[str] | None = None) -> int:
             return 0
 
         with state.locked():
+            requested = getattr(args, "lab_id", None)
+            if args.command != "start" and requested is not None:
+                current = state.load_current()
+                if current:
+                    running = current.get("lab_id")
+                    lab = get_lab(requested)
+                    if lab is None or lab.id != running:
+                        retry = f"sudo lab {args.command}"
+                        if args.command == "hint":
+                            retry += f" {args.task_number}"
+                        raise LabError(
+                            f"The running lab is '{running}', not '{requested}'. Run: {retry}"
+                        )
             if args.command == "start":
                 print(start_lab(args.lab_id))
             elif args.command == "tasks":
