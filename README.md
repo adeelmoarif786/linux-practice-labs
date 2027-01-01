@@ -76,6 +76,8 @@ ID             TYPE     DIFFICULTY    TOPIC          STATE        TITLE
 ch01-help      guided   beginner      ch01-help      not started  Guided Exercise: Getting Help on Ubuntu
 ch01-ssh       guided   beginner      ch01-ssh       not started  Guided Exercise: SSH Key-Based Authentication
 ch01-lab       lab      beginner      ch01-access    not started  Chapter 1 Lab: Command Line, Help, and SSH Keys
+ch02-files     guided   beginner      ch02-files     not started  Guided Exercise: Managing Files Using Command-line Tools
+ch02-links     guided   beginner      ch02-links     not started  Guided Exercise: Making Links Between Files
 navigation     lab      beginner      navigation     not started  Shell navigation and help
 filemgmt       lab      beginner      filemgmt       not started  Creating and managing files
 viewing        lab      beginner      viewing        not started  Viewing and editing files

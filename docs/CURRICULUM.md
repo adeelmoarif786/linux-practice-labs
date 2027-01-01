@@ -15,7 +15,8 @@ Existing graded labs keep their original IDs and map cleanly into the chapter or
 
 2. **Navigating and managing files**
    Filesystem hierarchy, absolute and relative paths, creating/copying/moving/removing files, links, globbing, and archives.
-   - Labs: `navigation`, `filemgmt`, `files`
+   - Guided exercises: `ch02-files`, `ch02-links`
+   - Chapter labs: `navigation`, `filemgmt`, `files`
 
 3. **Viewing and editing text**
    `less`, `head`, `tail`, `nano` and `vim` basics, redirection, pipes, `grep`, `sed`, and `awk`.

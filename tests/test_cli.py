@@ -39,6 +39,8 @@ class CliTests(unittest.TestCase):
                 "ch01-help",
                 "ch01-ssh",
                 "ch01-lab",
+                "ch02-files",
+                "ch02-links",
                 "navigation",
                 "filemgmt",
                 "viewing",
