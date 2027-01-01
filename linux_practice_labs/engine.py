@@ -26,7 +26,7 @@ def list_labs() -> str:
     lines = [
         "Available labs",
         "",
-        f"{'ID':<14} {'DIFFICULTY':<14} {'TOPIC':<14} {'STATE':<12} TITLE",
+        f"{'ID':<14} {'TYPE':<8} {'DIFFICULTY':<13} {'TOPIC':<14} {'STATE':<12} TITLE",
     ]
     for lab in LABS:
         if current and current.get("lab_id") == lab.id and current.get("status") in {"starting", "active", "finishing"}:
@@ -36,7 +36,7 @@ def list_labs() -> str:
         else:
             status = "not started"
         lines.append(
-            f"{lab.id:<14} {lab.difficulty:<14} {lab.topic:<14} {status:<12} {lab.title}"
+            f"{lab.id:<14} {lab.kind:<8} {lab.difficulty:<13} {lab.topic:<14} {status:<12} {lab.title}"
         )
     lines.append("")
     lines.append("Start a lab with: sudo lab start <id>")
@@ -349,7 +349,8 @@ def _briefing(lab: Lab, ctx: LabContext, include_header: bool = True) -> str:
     lines = []
     if include_header:
         lines.append(lab.title)
-        lines.append(f"Topic: {lab.topic}    Difficulty: {lab.difficulty}")
+        kind_label = "guided exercise" if lab.kind == "guided" else "lab"
+        lines.append(f"Type: {kind_label}    Topic: {lab.topic}    Difficulty: {lab.difficulty}")
         lines.append("")
         lines.append(lab.summary)
         lines.append("")

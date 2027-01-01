@@ -89,9 +89,15 @@ def cleanup_current():
     if state.load_current():
         engine.abandon_lab()
 
+from linux_practice_labs import remote as lpl_remote
+
 for lab_id in lab_ids():
     status = "PASS"
     detail = ""
+    lab_obj = get_lab(lab_id)
+    if lab_obj and getattr(lab_obj, "requires_servers", None) and not lpl_remote.lab_ssh_key().is_file():
+        results.append((lab_id, "SKIP", "requires multi-machine servers (no lab SSH key configured)"))
+        continue
     try:
         engine.start_lab(lab_id)
         check_fresh_lab(lab_id)

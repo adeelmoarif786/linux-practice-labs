@@ -20,7 +20,15 @@ class CliTests(unittest.TestCase):
         self.assertEqual(main([]), 0)
 
     def test_list_runs(self) -> None:
-        self.assertEqual(main(["list"]), 0)
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            code = main(["list"])
+        self.assertEqual(code, 0)
+        text = out.getvalue()
+        self.assertIn("TYPE", text)
+        self.assertIn("ch01-help", text)
+        self.assertIn("guided", text)
+        self.assertIn("ch01-lab", text)
 
     def test_curriculum_order(self) -> None:
         from linux_practice_labs.labs import lab_ids
@@ -28,6 +36,9 @@ class CliTests(unittest.TestCase):
         self.assertEqual(
             lab_ids(),
             [
+                "ch01-help",
+                "ch01-ssh",
+                "ch01-lab",
                 "navigation",
                 "filemgmt",
                 "viewing",

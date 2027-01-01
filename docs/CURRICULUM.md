@@ -1,47 +1,82 @@
-# Linux Curriculum
+# Linux Practice Labs Curriculum
 
-This curriculum focuses strictly on Linux system administration, ordered so each
-lab builds only on skills taught in earlier labs. DevOps topics (Git, CI/CD,
-containers, Ansible, Terraform, monitoring, Kubernetes) are deferred until the
-Linux track is complete.
+This course follows a chapter-by-chapter structure modeled on the Red Hat RH199 workbook, adapted from the ground up for Ubuntu Server 24.04/26.04 LTS.
 
-Folder prefixes leave numbering gaps so planned labs can be added in place
-without renumbering existing folders. Lab IDs stay stable.
+Each chapter teaches one topic at a time with real Ubuntu commands and output, guided exercises (`type: guided`) that mirror the study notes step by step, and graded chapter labs (`type: lab`) that test real system state and report skills and weaknesses on `sudo lab finish`.
 
-## Built and planned order
+Existing graded labs keep their original IDs and map cleanly into the chapter order below.
 
-| Order | Folder | ID | Status | Prerequisites | Scope |
-| --- | --- | --- | --- | --- | --- |
-| 01 | `labs/01-navigation` | `navigation` | built | None | `pwd`, `cd`, `ls -la`, absolute/relative paths, hidden files, filesystem layout, `file`, `man`/`--help`/`apropos`, `/etc/os-release`, `uname` |
-| 02 | `labs/02-filemgmt` | `filemgmt` | built | `navigation` | `mkdir -p`, `touch`, `cp -r`, `mv`, `rm`, `rmdir`, names with spaces and leading dashes, basic globs |
-| 03 | `labs/03-viewing` | `viewing` | built | `navigation`, `filemgmt` | `cat`, `less`, `head`, `tail`, `tail -f`, `wc`, editing with `nano` (and `vim`) |
-| 04 | `labs/04-textproc` | `textproc` | built | `navigation`–`viewing` | `>`, `>>`, `2>`, `<`, `|`, `tee`, `grep -E`, `sort`, `uniq`, `cut`, `tr`, `sed`, `awk` basics |
-| 05 | `labs/05-files` | `files` | built | `navigation`–`textproc` | `find` by name and size, hard and symbolic links, recursive `grep`, `tar -czf`, broken symlink repair |
-| 06 | `labs/06-environment` | `environment` | built | `navigation`–`files` | Shell vs exported variables, `export`, `PATH`, `which`/`type`, aliases, isolated `.bashrc` and `.profile` |
-| 07 | `labs/07-users` | `users` | built | `navigation`–`environment` | `groupadd`, `useradd`, supplementary groups, locking accounts, non-login service accounts, fixing login shells |
-| 08 | `labs/08-permissions` | `permissions` | built | `users` | `chown`, `chmod`, setgid, sticky bit, POSIX ACLs (`setfacl`/`getfacl`), directory execute permission |
-| 09 | `labs/09-accounts` | `accounts` | built | `users`, `permissions` | Switching users (`su -`), passwords and aging (`chage`), deleting accounts/groups, `umask`, SUID audit |
-| 10 | `labs/10-sudo` | `sudo` | built | `users`, `permissions` | Least-privilege sudoers drop-ins, `NOPASSWD`, `0440` root ownership, `sudo -l`, `visudo -cf` |
-| 11 | `labs/11-processes` | `processes` | built | `environment`, `sudo` | `ps`, `top`, `pgrep`, `kill` signals, `nice`/`renice`, job control (`jobs`, `fg`, `bg`) |
-| 12 | `labs/12-packages` | `packages` | built | `sudo`, `processes` | `apt`, `dpkg`, package holds, purge, signed repositories, broken dependencies |
-| 13 | `labs/13-scripting` | `scripting` | built | `textproc`, `environment`, `permissions` | Bash scripts, arguments, quoting, exit codes, conditionals, loops, `set -euo pipefail`, `shellcheck` |
-| 14 | `labs/14-systemd` | `systemd` | built | `processes`, `sudo`, `viewing` | `systemctl`, custom service units, drop-ins, `journalctl`, persistent journals |
-| 15 | `labs/15-scheduling` | `scheduling` | built | `systemd`, `scripting` | `cron`/`crontab`, `at`, systemd timers |
-| 16 | `labs/16-backups` | `backups` | planned | `files`, `scheduling` | Extracting archives, `gzip`/`bzip2`, `rsync`, checksums, verified restore |
-| 17 | `labs/17-storage` | `storage` | built | `sudo`, `navigation`–`permissions` | Loop disks, GPT partitions, LVM PV/VG/LV, `ext4`, mounting, online volume and filesystem growth |
-| 18 | `labs/18-storage-adv` | `storage-adv` | planned | `storage` | Persistent `/etc/fstab` by UUID, XFS/VFAT, swap, `df -i` inode exhaustion, `fsck`, automounts |
-| 19 | `labs/19-boot-kernel` | `boot-kernel` | planned | `systemd`, `storage-adv` | Time sync (`timedatectl`/chrony), boot targets, persistent `sysctl`, kernel modules, user resource limits |
-| 20 | `labs/20-networking` | `networking` | built | `sudo`, `textproc` | Network namespaces, `ip addr`/`link`/`route`, `ping`, `ss`, per-namespace hosts resolution |
-| 21 | `labs/21-netplan-dns` | `netplan-dns` | planned | `networking`, `systemd` | Persistent Netplan config, IPv4/IPv6, `dig`, `resolvectl`, `tcpdump` |
-| 22 | `labs/22-ssh-basics` | `ssh-basics` | planned (two-machine) | `networking`, `permissions` | `ssh`, `ssh-keygen`, `ssh-copy-id`, `~/.ssh/config`, `scp`/`rsync` between workstation and target hosts |
-| 23 | `labs/23-ssh-hardening` | `ssh-hardening` | planned (two-machine) | `ssh-basics`, `systemd` | `sshd_config` hardening, disabling root/password login, `sshd -t`, jump host access |
-| 24 | `labs/24-firewall` | `firewall` | planned (two-machine) | `netplan-dns`, `ssh-hardening` | `ufw` default-deny and allow rules, port redirection, NAT |
-| 25 | `labs/25-remote-fs` | `remote-fs` | planned (two-machine) | `storage-adv`, `firewall` | NFS mounts, automounting remote shares, bridging/bonding |
-| 26 | `labs/26-hardening` | `hardening` | planned | `accounts`, `firewall`, `systemd` | AppArmor (`aa-status`, complain/enforce), Fail2ban, security and audit logs |
-| 27 | `labs/27-ldap` | `ldap` | planned (two-machine) | `users`, `networking` | Central LDAP user and group authentication across hosts |
-| 28 | `labs/28-performance` | `performance` | planned | `processes`, `storage-adv`, `networking` | CPU/memory/I/O triage, `lsof` (deleted-but-open files), `strace`, OOM events |
+## Chapter Map
 
-## Notes
+1. **Accessing the command line and getting help**
+   Terminal, shell prompt, command syntax, `man`, `--help`, `info`, `apropos`/`man -k`, `/usr/share/doc`, and SSH from `workstation` to `servera` with key-based authentication.
+   - Guided exercises: `ch01-help`, `ch01-ssh`
+   - Chapter lab: `ch01-lab`
 
-- Labs marked `two-machine` use `servera` (`172.25.250.10`) and `serverb` (`172.25.250.11`) on the internal `labnet` network, reachable only from `workstation` (`172.25.250.9`). Build the three-VM environment with [linux-practice-labs-setup](https://github.com/adeelmoarif786/linux-practice-labs-setup) and verify it inside `workstation` with `sudo lab env check`.
-- Every lab sets up its resources only when the student runs `sudo lab start <id>`, starts with all tasks unfinished, and cleans up after itself on `finish` or `abandon`.
+2. **Navigating and managing files**
+   Filesystem hierarchy, absolute and relative paths, creating/copying/moving/removing files, links, globbing, and archives.
+   - Labs: `navigation`, `filemgmt`, `files`
+
+3. **Viewing and editing text**
+   `less`, `head`, `tail`, `nano` and `vim` basics, redirection, pipes, `grep`, `sed`, and `awk`.
+   - Labs: `viewing`, `textproc`
+
+4. **Shell environment and scripting basics**
+   Environment variables, `PATH`, aliases, startup files, and Bash scripting fundamentals.
+   - Labs: `environment`, `scripting`
+
+5. **Local users and groups, and superuser access**
+   Account records, groups, password aging, switching users, and least-privilege `sudo`.
+   - Labs: `users`, `accounts`, `sudo`
+
+6. **Controlling access to files**
+   Standard permissions, special bits (SUID, SGID, sticky bit), `umask`, and POSIX ACLs.
+   - Lab: `permissions`
+
+7. **AppArmor (Ubuntu's counterpart to SELinux)**
+   AppArmor profiles, enforce vs complain modes, inspecting denials, and troubleshooting confined services.
+   - Planned
+
+8. **Processes and performance**
+   Listing processes, job control, priorities (`nice`/`renice`), signals, and basic resource monitoring.
+   - Lab: `processes`
+
+9. **Installing and updating software with apt**
+   `apt` and `dpkg`, repositories, package inspection, holds, and clean removal.
+   - Lab: `packages`
+
+10. **Basic storage**
+    Block devices, partitioning, filesystems, mounting, `/etc/fstab`, and swap.
+    - Lab: `storage`
+
+11. **Services and the boot process**
+    `systemd` units, targets, enabling/masking services, `journald`, and boot troubleshooting.
+    - Lab: `systemd`
+
+12. **Networking**
+    Interfaces, routing, Netplan, DNS resolution, and network troubleshooting.
+    - Lab: `networking`
+
+13. **Logs and time**
+    `rsyslog`, `journalctl`, `logrotate`, `timedatectl`, and NTP/chrony time synchronization.
+    - Planned
+
+14. **Advanced storage (LVM)**
+    Physical volumes, volume groups, logical volumes, extending filesystems, and snapshots.
+    - Planned (basic LVM is also introduced in `storage`)
+
+15. **Scheduling**
+    One-time jobs with `at`, recurring jobs with `cron`, and `systemd` timers.
+    - Lab: `scheduling`
+
+16. **NFS and autofs**
+    Exporting and mounting NFS shares between `servera` and `workstation`, and on-demand mounts with `autofs`.
+    - Planned
+
+17. **Firewall (ufw / nftables)**
+    Host firewall rules with `ufw` and `nftables`, testing connectivity across `workstation`, `servera`, and `serverb`.
+    - Planned
+
+18. **Comprehensive review**
+    End-to-end multi-machine review combining skills from Chapters 1 through 17.
+    - Planned

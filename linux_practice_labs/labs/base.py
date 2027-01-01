@@ -54,7 +54,9 @@ class Lab:
     id: str = ""
     title: str = ""
     topic: str = ""
+    kind: str = "lab"
     difficulty: str = "beginner"
+    requires_servers: list[str] = []
     summary: str = ""
     skills: list[str] = []
     distro_notes: str = ""

@@ -72,27 +72,32 @@ lab list
 ```text
 Available labs
 
-ID             DIFFICULTY     TOPIC          STATE        TITLE
-navigation     beginner       navigation     not started  Shell navigation and help
-filemgmt       beginner       filemgmt       not started  Creating and managing files
-viewing        beginner       viewing        not started  Viewing and editing files
-textproc       beginner       textproc       not started  Redirection, pipes, and text processing
-files          beginner       files          not started  Finding and managing files
-environment    beginner       environment    not started  Environment and shell configuration
-users          beginner       users          not started  Users and groups
-permissions    intermediate   permissions    not started  Permissions, special bits, and ACLs
-accounts       beginner       accounts       not started  Account lifecycle and default permissions
-sudo           intermediate   sudo           not started  Sudo with least privilege
-processes      intermediate   processes      not started  Processes and signals
-packages       intermediate   packages       not started  Package management with apt and dpkg
-scripting      intermediate   scripting      not started  Bash scripting
-systemd        intermediate   systemd        not started  systemd services and journald
-scheduling     intermediate   scheduling     not started  Scheduling jobs with cron, at, and systemd timers
-storage        intermediate   storage        not started  Storage, LVM, and mounts
-networking     intermediate   networking     not started  Networking in isolated namespaces
+ID             TYPE     DIFFICULTY    TOPIC          STATE        TITLE
+ch01-help      guided   beginner      ch01-help      not started  Guided Exercise: Getting Help on Ubuntu
+ch01-ssh       guided   beginner      ch01-ssh       not started  Guided Exercise: SSH Key-Based Authentication
+ch01-lab       lab      beginner      ch01-access    not started  Chapter 1 Lab: Command Line, Help, and SSH Keys
+navigation     lab      beginner      navigation     not started  Shell navigation and help
+filemgmt       lab      beginner      filemgmt       not started  Creating and managing files
+viewing        lab      beginner      viewing        not started  Viewing and editing files
+textproc       lab      beginner      textproc       not started  Redirection, pipes, and text processing
+files          lab      beginner      files          not started  Finding and managing files
+environment    lab      beginner      environment    not started  Environment and shell configuration
+users          lab      beginner      users          not started  Users and groups
+permissions    lab      intermediate  permissions    not started  Permissions, special bits, and ACLs
+accounts       lab      beginner      accounts       not started  Account lifecycle and default permissions
+sudo           lab      intermediate  sudo           not started  Sudo with least privilege
+processes      lab      intermediate  processes      not started  Processes and signals
+packages       lab      intermediate  packages       not started  Package management with apt and dpkg
+scripting      lab      intermediate  scripting      not started  Bash scripting
+systemd        lab      intermediate  systemd        not started  systemd services and journald
+scheduling     lab      intermediate  scheduling     not started  Scheduling jobs with cron, at, and systemd timers
+storage        lab      intermediate  storage        not started  Storage, LVM, and mounts
+networking     lab      intermediate  networking     not started  Networking in isolated namespaces
 
 Start a lab with: sudo lab start <id>
 ```
+
+Entries marked `guided` are step-by-step guided exercises that match the study plan notes; entries marked `lab` are graded chapter labs. See [`docs/CURRICULUM.md`](docs/CURRICULUM.md) for the full 18-chapter Ubuntu course map.
 
 ## Run your first lab
 
